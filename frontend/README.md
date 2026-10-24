@@ -1,6 +1,6 @@
 # AI Chatbot - Frontend
 
-This is the React frontend for the Study Planning Assistant project, built with Vite and Bootstrap.
+This is the React frontend for the AI Chatbot, built with Vite and Bootstrap.
 
 ## Local Development Setup
 
