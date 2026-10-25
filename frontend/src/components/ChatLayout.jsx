@@ -8,8 +8,11 @@ const ChatLayout = () => {
         {text: "Mostly math and computer science.", sender: "user"}
     ];
     return (
-        <div className="container d-flex justify-content-center">
-            <div className="card shadow w-100 border-0" style={{ maxWidth: '800px', height: '80vh' }}>
+        <div className="container d-flex justify-content-center p-0 p-sm-3">
+            <div className="chat-container">
+                <div className="card shadow w-100 border-0 h-100">
+
+                
                 <ChatHeader />
 
                 { /* Chat history area */}
@@ -27,6 +30,7 @@ const ChatLayout = () => {
                     />
                     <button className="btn btn-primary">Send</button>
                 </div>
+                    </div>
                 </div>
             </div>
         </div>

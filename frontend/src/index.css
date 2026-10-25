@@ -1,0 +1,40 @@
+/* --- Design --- */
+:root {
+    --chat--max--width--desktop: 800px;
+    --chat--max--width--tablet: 95%;
+    --chat--max--width--mobile: 100%;
+    --chat--height--desktop: 80vh;
+    --chat--height--mobile: 100vh;
+}
+
+/* --- Responsive Base --- */
+.chat-container {
+    width: 100%;
+    margin: 0 auto;
+    max-width: var(--chat--max--width--desktop);
+    height: var(--chat--height--desktop);
+}
+
+/* --- Tablet layout --- */
+@media (max-width: 992px) {
+    .chat-container {
+        max-width: var(--chat--max--width--tablet);
+    }
+}
+
+/* --- Mobile Layout --- */
+@media (max-wdith: 576px) {
+    .chat-container{
+        max-width: var(--chat--max--width--mobile);
+        max-height: var(--chat--height--desktop);
+    }
+}
+
+/* --- Removing rounded corners on small phones --- */
+.chat-container .card {
+    border-radius: 0 !important;
+    height: 100%;
+}
+.chat-container .rounded-top {
+    border-radius: 0 !important;
+}
