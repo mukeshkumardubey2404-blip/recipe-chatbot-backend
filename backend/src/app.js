@@ -8,7 +8,11 @@ export function createServer() {
     const app = express();
 
     app.get('/', (req, res) => {
-        res.send('Chatbot  server is running');
+        res.send('Chatbot server is running');
+    });
+
+    app.get('/health', (req, res) => {
+        res.json({status: 'ok'});
     });
     const server = http.createServer(app);
     attachWebSocket(server, new SessionStore());
