@@ -15,6 +15,7 @@ export const CHAT_SESSION_ACTION = Object.freeze({
   MESSAGE_ADDED: 'message_added',
   SESSION_RESET: 'session_reset',
   ERROR_REPORTED: 'error_reported',
+  CONNECTION_ERROR_REPORTED: 'connection_error_reported',
 });
 
 /**
@@ -55,6 +56,10 @@ export const CHAT_SESSION_ACTION = Object.freeze({
  *       type: 'error_reported',
  *       payload: string
  *     }
+ *   | {
+ *       type: 'connection_error_reported',
+ *       payload: string
+ *     }
  * } ChatSessionAction
  */
 
@@ -82,13 +87,16 @@ export function chatSessionReducer(state, action) {
       return {
         ...state,
         connectionStatus: action.payload,
-        error: null,
+        error: action.payload === CONNECTION_STATUS.CONNECTING || action.payload === CONNECTION_STATUS.CONNECTED
+          ? null
+          : state.error,
       };
 
     case CHAT_SESSION_ACTION.SESSION_STARTED:
       return {
         ...state,
         sessionId: action.payload,
+        messages: state.sessionId === action.payload ? state.messages : [],
         connectionStatus: CONNECTION_STATUS.CONNECTED,
         error: null,
       };
@@ -107,6 +115,12 @@ export function chatSessionReducer(state, action) {
       };
 
     case CHAT_SESSION_ACTION.ERROR_REPORTED:
+      return {
+        ...state,
+        error: action.payload,
+      };
+
+    case CHAT_SESSION_ACTION.CONNECTION_ERROR_REPORTED:
       return {
         ...state,
         connectionStatus: CONNECTION_STATUS.ERROR,
@@ -161,6 +175,14 @@ export default function useChatSession() {
     });
   }, []);
 
+  /** @param {string} message */
+  const reportConnectionError = useCallback((message) => {
+    dispatch({
+      type: CHAT_SESSION_ACTION.CONNECTION_ERROR_REPORTED,
+      payload: message,
+    });
+  }, []);
+
   return {
     ...state,
     setConnectionStatus,
@@ -168,5 +190,6 @@ export default function useChatSession() {
     addMessage,
     resetSession,
     reportError,
+    reportConnectionError,
   };
 }
