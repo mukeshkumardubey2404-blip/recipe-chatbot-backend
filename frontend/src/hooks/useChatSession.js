@@ -35,7 +35,7 @@ export const CHAT_SESSION_ACTION = Object.freeze({
  */
 
 /**
- * @typedef (
+ * @typedef {
  *   | {
  *       type: 'connection_status_changed',
  *       payload: ConnectionStatus
@@ -55,7 +55,7 @@ export const CHAT_SESSION_ACTION = Object.freeze({
  *       type: 'error_reported',
  *       payload: string
  *     }
- * ) ChatSessionAction
+ * } ChatSessionAction
  */
 
 /** @returns {ChatSessionState} */
