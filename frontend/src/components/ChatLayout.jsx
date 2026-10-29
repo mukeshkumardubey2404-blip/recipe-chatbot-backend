@@ -3,9 +3,9 @@ import MessageList from './MessageList';
 
 const ChatLayout = () => {
     const dummyMessages = [
-        {text: "Hello! I need help setting up a study plan.", sender: "user"},
-        {text: "Hi there! I'd be happy to help. What subjects are you focusing on this week?", sender: "bot"},
-        {text: "Mostly math and computer science.", sender: "user"}
+        {text: "Hi! I'm your Recipe Assistant. What cuisine are you in the mood for today?", sender: "bot", timestamp: "2026-10-29T14:30:00Z"},
+        {text: "I'd love to make some Asian food!", sender: "user", timestamp: "2026-10-29T14:30:45Z"},
+        {text: "Great choice! Do you have any dietary preferences (vegan, vegetarian) or ingredients on hand?", sender: "bot", timestamp: "2026-10-29T14:31:10Z"}
     ];
     return (
         <div className="container d-flex justify-content-center p-0 p-sm-3">

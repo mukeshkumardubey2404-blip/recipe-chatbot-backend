@@ -7,7 +7,12 @@ const MessageList = ({messages}) => {
     return (
         <div className="w-100">
             {messages.map((msg, index) => (
-                <MessageBubble key={index} text={msg.text} sender={msg.sender} />
+                <MessageBubble 
+                key={index}
+                text={msg.text}
+                sender={msg.sender} 
+                timestamp={msg.timestamp}
+                />
             ))}
         </div>
     );
