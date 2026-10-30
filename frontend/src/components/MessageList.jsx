@@ -1,7 +1,16 @@
 import MessageBubble from './MessageBubble';
+import { useEffect, useRef } from 'react';
+import TypingIndicator from './TypingIndicator';
 
-const MessageList = ({messages}) => {
-    if (!messages || messages.lenght === 0) {
+const MessageList = ({ messages, isThinking }) => {
+    const bottomRef = useRef(null);
+
+    // Auto-scroll to bottom whenever messages update or bot starts thinking
+    useEffect(() => {
+        bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, [messages, isThinking]);
+
+    if (!messages || messages.length === 0 && !isThinking) {
         return <p className="text-muted text-center m-auto">Conversation is empty...</p>;
     }
     return (
@@ -16,6 +25,13 @@ const MessageList = ({messages}) => {
                 />
             </li>
             ))}
+            {isThinking && (
+                <li>
+                    <TypingIndicator />
+                </li>
+            )}
+            {/* Anchor element for smooth auto scroll. */}
+            <div ref={bottomRef}/>
         </ul>
     );
 };

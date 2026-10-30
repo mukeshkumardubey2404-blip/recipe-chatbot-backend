@@ -17,7 +17,7 @@ const ChatLayout = () => {
 
                 { /* Chat history area */}
                 <div className="card-body bg-white d-flex flex-column overflow-auto">
-                    <MessageList messages={dummyMessages} />
+                    <MessageList messages={dummyMessages} isThinking={true} />
                 </div>
 
                 {/* Input area */}
