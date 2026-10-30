@@ -14,7 +14,7 @@ const MessageList = ({ messages, isThinking }) => {
         return <p className="text-muted text-center m-auto">Conversation is empty...</p>;
     }
     return (
-        <ul className="list-unstyled p-0 m-0 w-100" role="log" aria-live="polite">
+        <ul className="list-unstyled p-0 m-0 w-100" role="log" aria-live="polite" aria-label="Chat message history" tabIndex="0">
             {messages.map((msg, index) => (
                 <li key={index} className="mb-3"> 
                 <MessageBubble 
