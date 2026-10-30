@@ -5,16 +5,18 @@ const MessageList = ({messages}) => {
         return <p className="text-muted text-center m-auto">Conversation is empty...</p>;
     }
     return (
-        <div className="w-100">
+        <ul className="list-unstyled p-0 m-0 w-100" role="log" aria-live="polite">
             {messages.map((msg, index) => (
+                <li key={index} className="mb-3"> 
                 <MessageBubble 
                 key={index}
                 text={msg.text}
                 sender={msg.sender} 
                 timestamp={msg.timestamp}
                 />
+            </li>
             ))}
-        </div>
+        </ul>
     );
 };
 
