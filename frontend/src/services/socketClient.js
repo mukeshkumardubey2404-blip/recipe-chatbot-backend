@@ -53,7 +53,7 @@ export function createSocketClient(options = {}) {
   let socket = null;
 
   function connect() {
-    if (socket && socket.readyState !== WebSocketImpl.CLOSED) {
+    if (socket && socket.readyState < WebSocketImpl.CLOSING) {
       return socket;
     }
 
@@ -61,14 +61,20 @@ export function createSocketClient(options = {}) {
     const connection = new WebSocketImpl(socketUrl);
     socket = connection;
 
-    connection.addEventListener('open', (event) => onOpen?.(event));
-    connection.addEventListener('message', (event) => onMessage?.(event));
-    connection.addEventListener('error', (event) => onError?.(event));
+    connection.addEventListener('open', (event) => {
+      if (socket === connection) onOpen?.(event);
+    });
+    connection.addEventListener('message', (event) => {
+      if (socket === connection) onMessage?.(event);
+    });
+    connection.addEventListener('error', (event) => {
+      if (socket === connection) onError?.(event);
+    });
     connection.addEventListener('close', (event) => {
       if (socket === connection) {
         socket = null;
+        onClose?.(event);
       }
-      onClose?.(event);
     });
 
     return connection;
