@@ -1,12 +1,8 @@
 import ChatHeader from './ChatHeader';
 import MessageList from './MessageList';
+import MessageComposer from './MessageComposer';
 
-const ChatLayout = () => {
-    const dummyMessages = [
-        {text: "Hello! I need help setting up a study plan.", sender: "user"},
-        {text: "Hi there! I'd be happy to help. What subjects are you focusing on this week?", sender: "bot"},
-        {text: "Mostly math and computer science.", sender: "user"}
-    ];
+const ChatLayout = ({ messages, connectionStatus, error, onSend, disabled }) => {
     return (
         <div className="container d-flex justify-content-center p-0 p-sm-3">
             <div className="chat-container">
@@ -17,20 +13,17 @@ const ChatLayout = () => {
 
                 { /* Chat history area */}
                 <div className="card-body bg-white d-flex flex-column overflow-auto">
-                    <MessageList messages={dummyMessages} />
+                    <MessageList messages={messages} />
                 </div>
 
                 {/* Input area */}
                 <div className="card-footer bg-white border-top p-3">
-                    <div className="d-flex gap-2">
-                    <input
-                        type="text"
-                        className="form-control rounded-pill px-4"
-                        placeholder="Type message..."
-                    />
-                    <button className="btn btn-primary">Send</button>
+                    <p className="small text-muted mb-2" role="status">
+                        Connection: {connectionStatus}
+                    </p>
+                    {error && <p className="small text-danger mb-2" role="alert">{error}</p>}
+                    <MessageComposer onSend={onSend} disabled={disabled} />
                 </div>
-                    </div>
                 </div>
             </div>
         </div>
