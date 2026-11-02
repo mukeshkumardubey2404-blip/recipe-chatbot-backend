@@ -1,0 +1,27 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { loadConfig } from '../src/config/loadConfig.js';
+
+function configFile(content) {
+    const file = join(mkdtempSync(join(tmpdir(), 'bot-')), 'bot.config.json');
+    writeFileSync(file, JSON.stringify(content));
+    return pathToFileURL(file);
+}
+
+test('loads the default bot config', () => {
+    const config = loadConfig();
+    assert.equal(config.llm.model, 'gpt-4o-mini');
+    assert.ok(config.questions.length > 0);
+});
+
+test('throws when a required field is missing', () => {
+    assert.throws(() => loadConfig(configFile({ topic: 'cooking' })), /Missing "persona"/);
+});
+
+test('throws when the file does not exist', () => {
+    assert.throws(() => loadConfig(new URL('./nope.json', import.meta.url)));
+});
