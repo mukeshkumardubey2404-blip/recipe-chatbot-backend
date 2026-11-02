@@ -12,6 +12,9 @@ function configFile(content) {
     return pathToFileURL(file);
 }
 
+
+
+
 test('loads the default bot config', () => {
     const config = loadConfig();
     assert.equal(config.llm.model, 'gpt-4o-mini');
@@ -45,3 +48,5 @@ test('throws when a question has no text', () => {
     const config = { ...loadConfig(), questions: ['cuisine', 'mystery'] };
     assert.throws(() => loadConfig(configFile(config)), /No questionText for "mystery"/);
 });
+
+
