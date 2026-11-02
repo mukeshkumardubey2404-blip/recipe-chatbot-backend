@@ -24,6 +24,7 @@ Backend runtime dependencies (backend/package.json)
 ---------------------------------------------------
 express ^5.3.0
 ws ^8.22.0
+openai ^7.47.0
 
 Frontend runtime dependencies (frontend/package.json)
 -----------------------------------------------------
@@ -49,5 +50,5 @@ Run locally in separate PowerShell terminals
   npm.cmd --prefix frontend run dev
 
 The backend uses port 3000 by default; set PORT in the environment to change it.
-Update this inventory when either package.json changes. No AI provider SDK is
-declared in the project yet.
+Update this inventory when either package.json changes. The openai SDK is used
+for GitHub Models (set GITHUB_TOKEN in backend/.env, see backend/.env.example).
