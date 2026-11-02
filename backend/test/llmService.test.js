@@ -11,7 +11,6 @@ const CONFIG = {
     llm: { model: 'gpt-4o-mini', historyLimit: 2 },
 };
 
-// Fake OpenAI client: records the request and returns a fixed answer.
 function fakeClient(content) {
     const calls = [];
     return {

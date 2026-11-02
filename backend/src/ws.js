@@ -27,9 +27,8 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
     wss.on('connection', (socket) => {
         const sessionId = sessions.create();
         const conversation = new Conversation(questions);
-        let failures = 0; // CHAT-12: consecutive turns the bot failed (error or not understood)
+        let failures = 0;
 
-        // Gives the AI the earlier messages of this session (without the one being answered now).
         const detectWithHistory = (text, state) =>
             detectIntent(text, { ...state, history: sessions.getMessages(sessionId).slice(0, -1) });
 
@@ -51,14 +50,14 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
                 try {
                     turn = await handleTurn(conversation, text, detectWithHistory);
                 } catch (err) {
-                    console.error(`[ws] detectIntent failed for session ${sessionId}:`, err.message);
+                    console.error('detectIntent failed:', err.message);
                     turn = { reply: fallback.unknownReply, understood: false, complete: false };
                 }
 
                 failures = turn.understood ? 0 : failures + 1;
 
                 if (failures >= fallback.maxFailures) {
-                    // Too many failed turns in a row: restart the chat.
+                    //too many failed turns, start over
                     failures = 0;
                     conversation.reset();
                     sessions.reset(sessionId);
