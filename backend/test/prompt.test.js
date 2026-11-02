@@ -43,3 +43,10 @@ test('says there are no open questions once everything is answered', () => {
 
     assert.match(prompt, /still open.*: none/);
 });
+
+test('tells the model the current question and its text', () => {
+    const config = { ...CONFIG, questionText: { diet: 'Do you follow a diet?' } };
+    const prompt = buildSystemPrompt(config, { answers: { cuisine: 'asian' }, missing: ['diet', 'servings'] });
+
+    assert.match(prompt, /current question is "diet": Do you follow a diet\?/);
+});
