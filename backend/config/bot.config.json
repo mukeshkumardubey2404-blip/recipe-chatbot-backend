@@ -4,10 +4,22 @@
     "tone": "warm and concise",
     "goals": [
         "Collect the user's cooking preferences",
-        "Suggest a matching recipe"
+        "Suggest a matching recipe",
+        "Guide the user through cooking it step by step"
     ],
     "greeting": "Hi, I'm Chef Luigi! Which cuisine do you feel like cooking today?",
-    "questions": ["cuisine", "diet", "servings", "cooking_time", "ingredients"],
+    "questions": [
+        "cuisine",
+        "diet",
+        "meal_type",
+        "servings",
+        "cooking_time",
+        "skill_level",
+        "allergies",
+        "spice_level",
+        "equipment",
+        "ingredients"
+    ],
     "fallback": {
         "unknownReply": "Sorry, I didn't get that. Could you rephrase it?",
         "maxFailures": 3,
