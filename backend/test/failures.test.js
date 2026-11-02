@@ -3,8 +3,6 @@ import assert from 'node:assert/strict';
 import WebSocket from 'ws';
 import { createServer } from '../src/app.js';
 
-// CHAT-12: error handling around detectIntent and restart after too many failures.
-
 async function startServer(options) {
     const server = createServer(options);
     await new Promise((resolve) => server.listen(0, resolve));
@@ -53,7 +51,6 @@ test('restarts the chat after maxFailures failed turns in a row', async () => {
     assert.equal((await say(socket, 'a')).payload.text, 'Huh?');
     assert.equal((await say(socket, 'b')).payload.text, 'Huh?');
     assert.equal((await say(socket, 'c')).payload.text, 'Starting over!');
-    // counter starts again from zero
     assert.equal((await say(socket, 'd')).payload.text, 'Huh?');
 
     socket.terminate();
@@ -74,7 +71,7 @@ test('an understood turn resets the failure counter', async () => {
     await say(socket, 'x');
     await say(socket, 'y');
     assert.equal((await say(socket, 'italian')).payload.text, 'Great!');
-    assert.equal((await say(socket, 'z')).payload.text, 'Huh?'); // only 1 failure now, no restart
+    assert.equal((await say(socket, 'z')).payload.text, 'Huh?');
 
     socket.terminate();
     await new Promise((resolve) => server.close(resolve));

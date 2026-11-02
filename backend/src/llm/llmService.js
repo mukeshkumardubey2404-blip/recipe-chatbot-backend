@@ -1,7 +1,6 @@
 import OpenAI from 'openai';
 import { buildSystemPrompt } from './prompt.js';
 
-// GitHub Models speaks the OpenAI API, so the official SDK works with a GitHub token.
 export const GITHUB_MODELS_URL = 'https://models.github.ai/inference';
 
 export function createClient(token = process.env.GITHUB_TOKEN) {
@@ -11,7 +10,6 @@ export function createClient(token = process.env.GITHUB_TOKEN) {
     return new OpenAI({ baseURL: GITHUB_MODELS_URL, apiKey: token });
 }
 
-// Turns the raw model text into { understood, intent, slots, reply }. Throws if the output is unusable.
 export function parseModelReply(text, questions) {
     let data;
     try {
@@ -29,8 +27,8 @@ export function parseModelReply(text, questions) {
     const slots = {};
     if (data.slots && typeof data.slots === 'object') {
         for (const [name, value] of Object.entries(data.slots)) {
-            if (questions.includes(name) && value !== null && value !== undefined && `${value}`.trim() !== '') {
-                slots[name] = `${value}`.trim();
+            if (questions.includes(name) && value != null && String(value).trim()) {
+                slots[name] = String(value).trim();
             }
         }
     }
@@ -43,11 +41,9 @@ export function parseModelReply(text, questions) {
     };
 }
 
-// Returns a detectIntent(userText, state) function for createServer({ detectIntent }).
-// state = { answers, missing, history? } where history is [{ sender, text }].
 export function createDetectIntent({ config, client }) {
     if (!client) {
-        throw new Error('createDetectIntent needs an OpenAI client (is GITHUB_TOKEN set?)');
+        throw new Error('No AI client, check GITHUB_TOKEN');
     }
     const model = config.llm.model;
     const historyLimit = config.llm.historyLimit ?? 10;
