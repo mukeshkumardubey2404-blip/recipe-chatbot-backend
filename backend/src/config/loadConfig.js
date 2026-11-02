@@ -11,5 +11,16 @@ export function loadConfig(url = CONFIG_URL) {
             throw new Error(`Missing "${field}" in bot config`);
         }
     }
+
+    if (new Set(config.questions).size !== config.questions.length) {
+        throw new Error('Duplicate question in bot config');
+    }
+
+    const texts = config.questionText || {};
+    for (const name of config.questions) {
+        if (config.questionText && !texts[name]) {
+            throw new Error(`No questionText for "${name}"`);
+        }
+    }
     return config;
 }
