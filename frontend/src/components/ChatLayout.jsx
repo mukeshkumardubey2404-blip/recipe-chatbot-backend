@@ -9,14 +9,14 @@ const ChatLayout = ({ messages, connectionStatus, error, onSend, disabled }) => 
                 <div className="card shadow w-100 border-0 h-100">
 
                 
-                <ChatHeader />
+                <ChatHeader messages={messages} />
 
-                { /* Chat history area */}
+                {}
                 <div className="card-body bg-white d-flex flex-column overflow-auto">
                     <MessageList messages={messages} />
                 </div>
 
-                {/* Input area */}
+                {}
                 <div className="card-footer bg-white border-top p-3">
                     <p className="small text-muted mb-2" role="status">
                         Connection: {connectionStatus}
