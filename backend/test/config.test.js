@@ -14,7 +14,7 @@ function configFile(content) {
 
 test('loads the default bot config', () => {
     const config = loadConfig();
-    assert.equal(config.llm.model, 'gpt-4o-mini');
+    assert.equal(config.llm.model, 'gemini-3.5-flash-lite');
     assert.ok(config.questions.length > 0);
 });
 

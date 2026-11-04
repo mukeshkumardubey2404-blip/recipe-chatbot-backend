@@ -26,7 +26,7 @@
         "restartMessage": "Let's start over. Which cuisine do you feel like cooking?"
     },
     "llm": {
-        "model": "gpt-4o-mini",
+        "model": "gemini-3.5-flash-lite",
         "historyLimit": 10
     }
 }

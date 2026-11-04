@@ -1,13 +1,13 @@
 import OpenAI from 'openai';
 import { buildSystemPrompt } from './prompt.js';
 
-export const GITHUB_MODELS_URL = 'https://models.github.ai/inference';
+export const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/';
 
-export function createClient(token = process.env.GITHUB_TOKEN) {
+export function createClient(token = process.env.GEMINI_API_KEY) {
     if (!token) {
         return null;
     }
-    return new OpenAI({ baseURL: GITHUB_MODELS_URL, apiKey: token });
+    return new OpenAI({ baseURL: GEMINI_URL, apiKey: token });
 }
 
 export function parseModelReply(text, questions) {
@@ -43,7 +43,7 @@ export function parseModelReply(text, questions) {
 
 export function createDetectIntent({ config, client }) {
     if (!client) {
-        throw new Error('No AI client, check GITHUB_TOKEN');
+        throw new Error('No AI client, check GEMINI_API_KEY');
     }
     const model = config.llm.model;
     const historyLimit = config.llm.historyLimit ?? 10;
