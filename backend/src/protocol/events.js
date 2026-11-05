@@ -1,6 +1,6 @@
 //Message types shared by browser and server. See docs/protocol.md.
 export const CLIENT_EVENTS = Object.freeze({
-    USER_MESSAGE: 'user_messgae',
+    USER_MESSAGE: 'user_message',
     RESET:'reset',
  });
 

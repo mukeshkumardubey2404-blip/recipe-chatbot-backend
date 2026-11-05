@@ -1,10 +1,10 @@
 import http from 'node:http';
-import express from  'express';
-import {attachWebSocket}  from "./ws.js";
+import express from 'express';
+import {attachWebSocket}  from './ws.js';
 import {SessionStore} from './sessions/sessionStore.js';
 
 
-export function createServer() {
+export function createServer(options={}) {
     const app = express();
 
     app.get('/', (req, res) => {
@@ -15,6 +15,6 @@ export function createServer() {
         res.json({status: 'ok'});
     });
     const server = http.createServer(app);
-    attachWebSocket(server, new SessionStore());
+    attachWebSocket(server, new SessionStore(), options);
     return server;
 }

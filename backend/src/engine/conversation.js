@@ -2,7 +2,12 @@ export class Conversation {
     constructor(questions = []) {
         this.questions = questions; // e.g. ['cuisine', 'diet', 'servings']
         this.answers = {};          // e.g. { cuisine: 'asian' }
-        this.asked = [];            // names of questions already asked
+        this.asked = [];
+        this.stage = 'questions';
+        this.dishOptions = [];
+        this.chosenDish = null;
+        this.steps = [];
+        this.stepIndex = 0;// names of questions already asked
     }
 
     setAnswer(name, value) {
@@ -43,8 +48,48 @@ export class Conversation {
         };
     }
 
+    setDishOptions(list) {
+        if (!this.isComplete()) {
+            return false;
+        }
+        this.dishOptions = list;
+        this.stage = 'choose_dish';
+        return true;
+    }
+
+    chooseDish(index, steps) {
+        if (this.stage !== 'choose_dish') {
+            return false;
+        }
+        if (index < 0 || index >= this.dishOptions.length) {
+            return false;
+        }
+        this.chosenDish = this.dishOptions[index];
+        this.steps = steps;
+        this.stepIndex = 0;
+        this.stage = 'cooking';
+        return true;
+    }
+
+    nextStep() {
+        if (this.stage !== 'cooking') {
+            return null;
+        }
+        const step = this.steps[this.stepIndex];
+        this.stepIndex += 1;
+        if (this.stepIndex >= this.steps.length) {
+            this.stage = 'done';
+        }
+        return step;
+    }
+
     reset() {
         this.answers = {};
         this.asked = [];
+        this.stage = 'questions';
+        this.dishOptions = [];
+        this.chosenDish = null;
+        this.steps = [];
+        this.stepIndex = 0;
     }
 }

@@ -1,0 +1,53 @@
+Fourloop project requirements
+=============================
+
+This is a Node.js/npm project, not a Python project. Do not use
+"pip install -r requirements.txt". The package.json files declare direct
+dependencies, and the package-lock.json files pin their exact dependency trees.
+
+Prerequisites
+-------------
+Node.js 22.12.0 or newer (includes npm)
+A modern browser with WebSocket support
+
+Install from the repository root
+--------------------------------
+Windows PowerShell:
+  npm.cmd --prefix backend ci
+  npm.cmd --prefix frontend ci
+
+Other shells:
+  npm --prefix backend ci
+  npm --prefix frontend ci
+
+Backend runtime dependencies (backend/package.json)
+---------------------------------------------------
+express ^5.3.0
+ws ^8.22.0
+
+Frontend runtime dependencies (frontend/package.json)
+-----------------------------------------------------
+bootstrap ^5.3.8
+react ^19.3.1
+react-dom ^19.3.1
+
+Frontend development and build dependencies (frontend/package.json)
+--------------------------------------------------------------------
+@eslint/js ^10.0.1
+@types/react ^19.3.0
+@types/react-dom ^19.3.0
+@vitejs/plugin-react ^6.1.2
+eslint ^10.13.0
+eslint-plugin-react-hooks ^7.1.1
+eslint-plugin-react-refresh ^0.5.7
+globals ^17.13.0
+vite ^8.3.4
+
+Run locally in separate PowerShell terminals
+----------------------------------------
+  npm.cmd --prefix backend start
+  npm.cmd --prefix frontend run dev
+
+The backend uses port 3000 by default; set PORT in the environment to change it.
+Update this inventory when either package.json changes. No AI provider SDK is
+declared in the project yet.

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import MessageBubble from './MessageBubble';
 import { useEffect, useRef } from 'react';
 import TypingIndicator from './TypingIndicator';
@@ -34,6 +35,5 @@ const MessageList = ({ messages, isThinking }) => {
             <li ref={bottomRef} style={{ listStyle: 'none' }} aria-hidden="true" />
         </ul>
     );
-};
-
+    
 export default MessageList;
