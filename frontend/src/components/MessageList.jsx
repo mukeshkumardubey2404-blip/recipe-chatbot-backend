@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import MessageBubble from './MessageBubble';
-import { useEffect, useRef } from 'react';
 import TypingIndicator from './TypingIndicator';
 
 const MessageList = ({ messages, isThinking }) => {
@@ -16,8 +15,8 @@ const MessageList = ({ messages, isThinking }) => {
     }
     return (
         <ul className="list-unstyled p-0 m-0 w-100" role="log" aria-live="polite" aria-label="Chat message history" tabIndex="0">
-            {messages.map((msg, index) => (
-                <li key={index} className="mb-3"> 
+            {messages && messages.map((msg, index) => (
+                <li key={msg.id || index} className="mb-3"> 
                 <MessageBubble 
                 key={index}
                 text={msg.text}
@@ -35,5 +34,6 @@ const MessageList = ({ messages, isThinking }) => {
             <li ref={bottomRef} style={{ listStyle: 'none' }} aria-hidden="true" />
         </ul>
     );
-    
+};
+  
 export default MessageList;
