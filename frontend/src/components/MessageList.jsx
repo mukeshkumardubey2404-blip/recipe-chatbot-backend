@@ -31,7 +31,7 @@ const MessageList = ({ messages, isThinking }) => {
                 </li>
             )}
             {/* Anchor element for smooth auto scroll. */}
-            <div ref={bottomRef}/>
+            <li ref={bottomRef} style={{ listStyle: 'none' }} aria-hidden="true" />
         </ul>
     );
 };

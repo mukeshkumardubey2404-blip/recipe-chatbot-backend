@@ -5,7 +5,7 @@ const TypingIndicator = () => {
                 Recipe Bot
             </small>
             <div className="bg-light border p-3 rounded-4 shadow-sm text-muted d-flex align-items-center gap-2">
-                <span className="spinner-grow spinnder-grow-sm" role="status" aria-hidden="true"></span>
+                <span className="spinner-grow spinner-grow-sm" role="status" aria-hidden="true"></span>
                 <span style={{ fontSize: '0.9rem' }}>Thinking...</span>
             </div>
         </div>
