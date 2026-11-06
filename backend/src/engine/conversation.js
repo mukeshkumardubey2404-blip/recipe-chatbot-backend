@@ -79,9 +79,24 @@ export class Conversation {
         const step = this.steps[this.stepIndex];
         this.stepIndex += 1;
         if (this.stepIndex >= this.steps.length) {
-            this.stage = 'done';
+            this.stage = 'closing';
         }
         return step;
+    }
+
+    currentStep() {
+        if(this.stage !== 'cooking') {
+            return null;
+        }
+        return this.steps[this.stepIndex];
+    }
+
+    finish() {
+        if (this.stage !== 'closing') {
+            return false;
+        }
+        this.stage = 'done';
+        return true;
     }
 
     reset() {
