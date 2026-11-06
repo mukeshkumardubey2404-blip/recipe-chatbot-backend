@@ -43,3 +43,11 @@ test('says there are no open questions once everything is answered', () => {
 
     assert.match(prompt, /still open.*: none/);
 });
+
+test('asks for the steps list when a dish is picked', () => {
+    const config = { persona: 'Chef', topic: 'cooking', tone: 'warm', goals: ['Cook'], cookingSteps: ['prep', 'sauce'] };
+    const prompt = buildSystemPrompt(config, { answers: {}, missing: [] });
+    assert.match(prompt, /exactly 2 objects/);
+    assert.match(prompt, /prep, sauce/);
+    assert.match(prompt, /never just "Ready\?"/);
+});
