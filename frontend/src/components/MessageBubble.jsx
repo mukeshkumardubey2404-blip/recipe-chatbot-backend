@@ -1,5 +1,3 @@
-import React from 'react';
-
 const MessageBubble = ({text, sender, timestamp}) => {
     const isUser = sender === 'user';
 
@@ -9,6 +7,7 @@ const MessageBubble = ({text, sender, timestamp}) => {
         if (isNaN(date.getTime())) return '';
         return date.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'});
     };
+    const formattedTime = formatTime(timestamp);
 
     return (
         <div className={`d-flex flex-column ${isUser ? 'align-items-end' : 'align-items-start'}`}>
@@ -20,7 +19,9 @@ const MessageBubble = ({text, sender, timestamp}) => {
                 <div>{text}</div>
             </div>
             <small className="text-muted px-1 mt-1" style={{ fontSize: '0.75rem' }}>
-                {formatTime(timestamp)}
+                {formattedTime
+                    ? <time dateTime={timestamp}>{formattedTime}</time>
+                    : 'Time unavailable'}
             </small>
         </div>
     );
