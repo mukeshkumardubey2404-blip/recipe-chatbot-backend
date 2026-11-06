@@ -25,3 +25,10 @@ test('throws when a required field is missing', () => {
 test('throws when the file does not exist', () => {
     assert.throws(() => loadConfig(new URL('./nope.json', import.meta.url)));
 });
+
+test('has 10 default cooking steps and a closing question', () => {
+    const config = loadConfig();
+    assert.equal(config.cookingSteps.length, 10);
+    assert.equal(new Set(config.cookingSteps).size, 10);
+    assert.ok(config.closingQuestion);
+});

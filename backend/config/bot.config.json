@@ -20,6 +20,22 @@
         "equipment",
         "ingredients"
     ],
+
+        "cookingSteps": [
+        "ingredients_check",
+        "equipment_check",
+        "prep",
+        "start_cooking",
+        "doneness",
+        "sauce",
+        "seasoning",
+        "timing",
+        "plating",
+        "feedback"
+    ],
+    "closingQuestion": "dessert_or_next_recipe",
+
+    
     "fallback": {
         "unknownReply": "Sorry, I didn't get that. Could you rephrase it?",
         "maxFailures": 3,
