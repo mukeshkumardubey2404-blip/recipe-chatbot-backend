@@ -7,12 +7,13 @@ const config = loadConfig();
 const client = createClient();
 
 if (!client) {
-    console.warn('GITHUB_TOKEN is not set: the bot will answer "The AI is not connected yet."');
+    console.warn('GEMINI_API_KEY is not set: the bot will answer "The AI is not connected yet."');
 }
 
 createServer({
     questions: config.questions,
     fallback: config.fallback,
+    greeting: config.greeting,
     detectIntent: client ? createDetectIntent({ config, client }) : undefined,
 }).listen(port, () => {
     console.log(`Server listening on http://localhost:${port}`);

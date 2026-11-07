@@ -1,6 +1,6 @@
 // @ts-check
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import useChatSession, { CONNECTION_STATUS } from './useChatSession.js';
 import { createSocketClient } from '../services/socketClient.js';
 import { parseServerMessage, serializeUserMessage } from '../services/chatSessionAdapter.js';
@@ -26,6 +26,7 @@ export default function useChatConnection() {
 
   /** @type {import('react').RefObject<ReturnType<typeof createSocketClient> | null>} */
   const clientRef = useRef(null);
+  const [pendingReplies, setPendingReplies] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -40,27 +41,38 @@ export default function useChatConnection() {
           const event = parseServerMessage(messageEvent.data);
           switch (event.type) {
             case 'hello':
+              setPendingReplies(0);
               startSession(event.sessionId);
               break;
             case 'bot_message':
+              setPendingReplies((count) => Math.max(0, count - 1));
               addMessage(event.message);
               break;
             case 'reset_done':
+              setPendingReplies(0);
               resetSession();
               break;
             case 'error':
+              setPendingReplies((count) => Math.max(0, count - 1));
               reportError(event.message);
               break;
           }
         } catch (messageError) {
+          setPendingReplies(0);
           reportError(errorMessage(messageError));
         }
       },
       onClose: () => {
-        if (active) setConnectionStatus(CONNECTION_STATUS.DISCONNECTED);
+        if (active) {
+          setPendingReplies(0);
+          setConnectionStatus(CONNECTION_STATUS.DISCONNECTED);
+        }
       },
       onError: () => {
-        if (active) reportConnectionError('WebSocket connection failed');
+        if (active) {
+          setPendingReplies(0);
+          reportConnectionError('WebSocket connection failed');
+        }
       },
     });
 
@@ -94,6 +106,7 @@ export default function useChatConnection() {
       clientRef.current.send(serialized);
       // The server sends only bot replies, so the user message is added locally.
       addMessage({ sender: 'user', text: text.trim(), timestamp: new Date().toISOString() });
+      setPendingReplies((count) => count + 1);
     } catch (sendError) {
       reportError(errorMessage(sendError));
       throw sendError;
@@ -105,6 +118,7 @@ export default function useChatConnection() {
     connectionStatus,
     error,
     sendMessage,
+    isThinking: pendingReplies > 0,
     canSend: connectionStatus === CONNECTION_STATUS.CONNECTED && sessionId !== null,
   };
 }

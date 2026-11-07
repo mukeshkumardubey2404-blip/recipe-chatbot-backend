@@ -75,3 +75,26 @@ test('detectIntent throws when the model returns nothing', async () => {
 test('createClient returns null without a token', () => {
     assert.equal(createClient(''), null);
 });
+
+
+const STEPS = ['prep', 'sauce'];
+
+test('parseModelReply passes the dish and its steps through', () => {
+    const raw = JSON.stringify({
+        intent: 'answer', slots: { dish: 'carbonara' }, reply: 'Great choice!',
+        steps: [
+            { id: 'prep', instruction: 'Chop the pancetta', question: 'Pancetta or bacon?' },
+            { id: 'sauce', instruction: 'Mix eggs and cheese', question: 'How thick do you want the sauce?' },
+        ],
+    });
+    const result = parseModelReply(raw, CONFIG.questions, STEPS);
+    assert.equal(result.slots.dish, 'carbonara');
+    assert.deepEqual(result.steps[1], { id: 'sauce', instruction: 'Mix eggs and cheese', question: 'How thick do you want the sauce?' });
+});
+
+test('parseModelReply falls back to the default step ids when steps are missing', () => {
+    const raw = '{"intent":"answer","slots":{"dish":"curry"},"reply":"Curry it is!"}';
+    const result = parseModelReply(raw, CONFIG.questions, STEPS);
+    assert.deepEqual(result.steps.map((s) => s.id), STEPS);
+    assert.equal(result.steps[0].question, null);
+});

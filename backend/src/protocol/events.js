@@ -12,3 +12,4 @@ export const SERVER_EVENTS = Object.freeze({
 });
 
 export const MAX_TEXT_LENGTH = 500;
+

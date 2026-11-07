@@ -50,3 +50,11 @@ test('tells the model the current question and its text', () => {
 
     assert.match(prompt, /current question is "diet": Do you follow a diet\?/);
 });
+
+test('asks for the steps list when a dish is picked', () => {
+    const config = { persona: 'Chef', topic: 'cooking', tone: 'warm', goals: ['Cook'], cookingSteps: ['prep', 'sauce'] };
+    const prompt = buildSystemPrompt(config, { answers: {}, missing: [] });
+    assert.match(prompt, /exactly 2 objects/);
+    assert.match(prompt, /prep, sauce/);
+    assert.match(prompt, /never just "Ready\?"/);
+});

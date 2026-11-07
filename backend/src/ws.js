@@ -21,6 +21,7 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
     const questions = options.questions || [];
     const detectIntent = options.detectIntent || aiNotConnected;
     const fallback = { ...DEFAULT_FALLBACK, ...(options.fallback || {}) };
+    const greeting = options.greeting;
 
     const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
 
@@ -32,7 +33,14 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
         const detectWithHistory = (text, state) =>
             detectIntent(text, { ...state, history: sessions.getMessages(sessionId).slice(0, -1) });
 
+        function sendGreeting() {
+            if (!greeting) return;
+            const botMessage = sessions.addMessage(sessionId, 'bot', greeting);
+            send(socket, 'bot_message', botMessage);
+        }
+
         send(socket, 'hello', { sessionId });
+        sendGreeting();
 
         socket.on('message', async (raw) => {
             const result = parseClientEvent(raw.toString());
@@ -75,6 +83,7 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
                 conversation.reset();
                 failures = 0;
                 send(socket, 'reset_done', {});
+                sendGreeting();
             }
         });
 

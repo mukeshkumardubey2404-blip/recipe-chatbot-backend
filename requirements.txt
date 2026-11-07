@@ -51,4 +51,4 @@ Run locally in separate PowerShell terminals
 
 The backend uses port 3000 by default; set PORT in the environment to change it.
 Update this inventory when either package.json changes. For the AI, put your
-GITHUB_TOKEN in backend/.env (see backend/.env.example).
+GEMINI_API_KEY in backend/.env (see backend/.env.example).

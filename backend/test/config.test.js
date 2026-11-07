@@ -12,12 +12,9 @@ function configFile(content) {
     return pathToFileURL(file);
 }
 
-
-
-
 test('loads the default bot config', () => {
     const config = loadConfig();
-    assert.equal(config.llm.model, 'gpt-4o-mini');
+    assert.equal(config.llm.model, 'gemini-3.5-flash-lite');
     assert.ok(config.questions.length > 0);
 });
 
@@ -49,4 +46,9 @@ test('throws when a question has no text', () => {
     assert.throws(() => loadConfig(configFile(config)), /No questionText for "mystery"/);
 });
 
-
+test('has 10 default cooking steps and a closing question', () => {
+    const config = loadConfig();
+    assert.equal(config.cookingSteps.length, 10);
+    assert.equal(new Set(config.cookingSteps).size, 10);
+    assert.ok(config.closingQuestion);
+});

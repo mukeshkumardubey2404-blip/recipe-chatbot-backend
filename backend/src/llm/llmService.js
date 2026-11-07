@@ -1,16 +1,24 @@
 import OpenAI from 'openai';
 import { buildSystemPrompt } from './prompt.js';
 
-export const GITHUB_MODELS_URL = 'https://models.github.ai/inference';
+export const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/';
 
-export function createClient(token = process.env.GITHUB_TOKEN) {
+export function createClient(token = process.env.GEMINI_API_KEY) {
     if (!token) {
         return null;
     }
-    return new OpenAI({ baseURL: GITHUB_MODELS_URL, apiKey: token });
+    return new OpenAI({ baseURL: GEMINI_URL, apiKey: token });
 }
 
-export function parseModelReply(text, questions) {
+function readSteps(steps, ids) {
+    const valid = Array.isArray(steps) && steps.length === ids.length
+        && steps.every((s) => s && typeof s.instruction === 'string' && typeof s.question === 'string' && s.question.trim());
+    return ids.map((id, i) => valid
+        ? { id, instruction: steps[i].instruction.trim(), question: steps[i].question.trim() }
+        : { id, instruction: null, question: null });
+}
+
+export function parseModelReply(text, questions, cookingSteps = []) {
     let data;
     try {
         data = JSON.parse(text);
@@ -27,23 +35,20 @@ export function parseModelReply(text, questions) {
     const slots = {};
     if (data.slots && typeof data.slots === 'object') {
         for (const [name, value] of Object.entries(data.slots)) {
-            if (questions.includes(name) && value != null && String(value).trim()) {
+            if ((questions.includes(name) || name === 'dish') && value != null && String(value).trim()) {
                 slots[name] = String(value).trim();
             }
         }
     }
 
-    return {
-        understood: data.intent !== 'unknown',
-        intent: data.intent,
-        slots,
-        reply: data.reply.trim(),
-    };
+    const result = { understood: data.intent !== 'unknown', intent: data.intent, slots, reply: data.reply.trim() };
+    if (slots.dish) result.steps = readSteps(data.steps, cookingSteps);
+    return result;
 }
 
 export function createDetectIntent({ config, client }) {
     if (!client) {
-        throw new Error('No AI client, check GITHUB_TOKEN');
+        throw new Error('No AI client, check GEMINI_API_KEY');
     }
     const model = config.llm.model;
     const historyLimit = config.llm.historyLimit ?? 10;
@@ -69,6 +74,6 @@ export function createDetectIntent({ config, client }) {
         if (!text) {
             throw new Error('LLM returned an empty response');
         }
-        return parseModelReply(text, config.questions);
+        return parseModelReply(text, config.questions, config.cookingSteps);
     };
 }

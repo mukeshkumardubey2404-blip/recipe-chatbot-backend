@@ -56,13 +56,26 @@
         "side_dish": "Would you like a side dish or salad with it?",
         "dessert": "And should I add a quick dessert?"
     },
+        "cookingSteps": [
+        "ingredients_check",
+        "equipment_check",
+        "prep",
+        "start_cooking",
+        "doneness",
+        "sauce",
+        "seasoning",
+        "timing",
+        "plating",
+        "feedback"
+    ],
+    "closingQuestion": "dessert_or_next_recipe",
     "fallback": {
         "unknownReply": "Sorry, I didn't get that. Could you rephrase it?",
         "maxFailures": 3,
         "restartMessage": "Let's start over. Which cuisine do you feel like cooking?"
     },
     "llm": {
-        "model": "gpt-4o-mini",
+        "model": "gemini-3.5-flash-lite",
         "historyLimit": 10
     }
 }
