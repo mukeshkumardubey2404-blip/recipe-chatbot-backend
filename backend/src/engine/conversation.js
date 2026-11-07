@@ -2,7 +2,13 @@ export class Conversation {
     constructor(questions = []) {
         this.questions = questions; // e.g. ['cuisine', 'diet', 'servings']
         this.answers = {};          // e.g. { cuisine: 'asian' }
-        this.asked = [];            // names of questions already asked
+        this.asked = [];    // names of questions already asked
+        this.stage = 'questions';
+        this.dishOptions = [];
+        this.chosenDish = null;
+        this.steps = [];
+        this.stepIndex = 0;
+        this.lastSuccess =null;
     }
 
     setAnswer(name, value) {
@@ -43,8 +49,64 @@ export class Conversation {
         };
     }
 
+    setDishOptions(list) {
+        if (!this.isComplete()) {
+            return false;
+        }
+        this.dishOptions = list;
+        this.stage = 'choose_dish';
+        return true;
+    }
+
+    chooseDish(index, steps) {
+        if (this.stage !== 'choose_dish') {
+            return false;
+        }
+        if (index < 0 || index >= this.dishOptions.length) {
+            return false;
+        }
+        this.chosenDish = this.dishOptions[index];
+        this.steps = steps;
+        this.stepIndex = 0;
+        this.stage = 'cooking';
+        return true;
+    }
+
+    nextStep() {
+        if (this.stage !== 'cooking') {
+            return null;
+        }
+        const step = this.steps[this.stepIndex];
+        this.stepIndex += 1;
+        if (this.stepIndex >= this.steps.length) {
+            this.stage = 'closing';
+        }
+        return step;
+    }
+
+    currentStep() {
+        if(this.stage !== 'cooking') {
+            return null;
+        }
+        return this.steps[this.stepIndex];
+    }
+
+    finish() {
+        if (this.stage !== 'closing') {
+            return false;
+        }
+        this.stage = 'done';
+        return true;
+    }
+
     reset() {
         this.answers = {};
         this.asked = [];
+        this.stage = 'questions';
+        this.dishOptions = [];
+        this.chosenDish = null;
+        this.steps = [];
+        this.stepIndex = 0;
+        this.lastSuccess =null;
     }
 }

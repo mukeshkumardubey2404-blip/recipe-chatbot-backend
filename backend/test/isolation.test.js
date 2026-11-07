@@ -33,8 +33,7 @@ function sendText(socket, text) {
 test('two sessions do not share answers', async () => {
     const a = new WebSocket(url);
     const b = new WebSocket(url);
-    await nextMessage(a);
-    await nextMessage(b);
+    await Promise.all([nextMessage(a), nextMessage(b)]);
 
     sendText(a, 'Italian');
     assert.equal((await nextMessage(a)).payload.text, 'missing: cuisine,diet');
