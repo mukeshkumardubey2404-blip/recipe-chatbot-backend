@@ -13,6 +13,7 @@ if (!client) {
 createServer({
     questions: config.questions,
     fallback: config.fallback,
+    greeting: config.greeting,
     detectIntent: client ? createDetectIntent({ config, client }) : undefined,
 }).listen(port, () => {
     console.log(`Server listening on http://localhost:${port}`);
