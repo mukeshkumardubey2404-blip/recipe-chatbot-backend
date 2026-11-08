@@ -1,14 +1,14 @@
-import {MAX_TEXT_LENGTH}   from "./events.js";
+import { MAX_TEXT_LENGTH } from "./events.js";
 
 export function parseClientEvent(raw) {
     let data;
     try {
         data = JSON.parse(raw);
-    }   catch(err) {
-        return {ok : false, error: 'bad_json'};
+    } catch(err) {
+        return { ok: false, error: 'bad_json' };
     }
-    if(!data) {
-        return {ok: false, error: 'bad_json'};
+    if (!data) {
+        return { ok: false, error: 'bad_json' };
     }
     if (data.type === 'reset') {
         return { ok: true, event: data };
@@ -26,6 +26,21 @@ export function parseClientEvent(raw) {
         return { ok: false, error: 'too_long' };
     }
 
-    return { ok: true, event: { type: 'user_message', payload: { text: text.trim() } } };
-}
+    const id = data.payload.id;
+    const sessionId = data.payload.sessionId;
 
+    if (id !== undefined && typeof id !== 'string') {
+        return { ok: false, error: 'bad_id' };
+    }
+
+    const event = { type: 'user_message', payload: { text: text.trim() } };
+
+    if (id !== undefined) {
+        event.payload.id = id;
+    }
+    if (sessionId !== undefined) {
+        event.payload.sessionId = sessionId;
+    }
+
+    return { ok: true, event };
+}

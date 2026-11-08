@@ -4,6 +4,7 @@ export function buildSystemPrompt(config, state) {
     const answers = state.answers || {};
     const missing = state.missing || [];
     const [current, next] = missing;
+    const textOf = (name) => (config.questionText?.[name] ? `: ${config.questionText[name]}` : '');
 
     const rules = [
         `You are ${config.persona}.`,
@@ -25,9 +26,10 @@ export function buildSystemPrompt(config, state) {
         );
     } else if (current) {
         rules.push(
+            `The current question is "${current}"${textOf(current)}`,
             `The user is answering "${current}". Always put their answer in slots as "${current}". If they say they don't know or don't mind, save "any".`,
             next
-                ? `reply briefly acknowledges it and asks only about "${next}".`
+                ? `reply briefly acknowledges it and asks only about "${next}"${textOf(next)}`
                 : 'reply gives a short summary, suggests one matching recipe and asks if they want it.',
             `If the intent is "unknown", leave slots empty and ask about "${current}" again.`,
         );
