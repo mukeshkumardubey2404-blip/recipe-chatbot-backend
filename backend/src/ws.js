@@ -29,6 +29,8 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
         const sessionId = sessions.create();
         const conversation = new Conversation(questions);
         let failures = 0;
+        const seenIds = new Set();   // message ids we already handled
+        let busy = false;            // true while we wait for the AI
 
         const detectWithHistory = (text, state) =>
             detectIntent(text, { ...state, history: sessions.getMessages(sessionId).slice(0, -1) });
@@ -51,9 +53,30 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
             }
 
             if (result.event.type === 'user_message') {
-                const text = result.event.payload.text;
+                const { text, id } = result.event.payload;
+                const clientSession = result.event.payload.sessionId;
+
+                if (clientSession !== undefined && clientSession !== sessionId) {
+                    send(socket, 'error', { code: 'session_mismatch' });
+                    return;
+                }
+
+                if (busy) {
+                    send(socket, 'error', { code: 'busy' });
+                    return;
+                }
+
+                if (id !== undefined) {
+                    if (seenIds.has(id)) {
+                        send(socket, 'error', { code: 'duplicate_id' });
+                        return;
+                    }
+                    seenIds.add(id);
+                }
+
                 sessions.addMessage(sessionId, 'user', text);
 
+                busy = true;
                 let turn;
                 try {
                     turn = await handleTurn(conversation, text, detectWithHistory);
@@ -61,6 +84,7 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
                     console.error('detectIntent failed:', err.message);
                     turn = { reply: fallback.unknownReply, understood: false, complete: false };
                 }
+                busy = false;
 
                 failures = turn.understood ? 0 : failures + 1;
 
