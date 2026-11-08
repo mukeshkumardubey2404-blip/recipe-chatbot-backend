@@ -24,7 +24,13 @@ export async function handleTurn(conversation, userText, detectIntent) {
     }
 
     // the AI picked a dish: give the dish and its steps to the stage tracker
-    if (result.slots?.dish && result.steps && conversation.stage === 'questions' && conversation.isComplete()) {
+    if (result.slots?.dish && !result.steps?.every((s) => s.instruction)) {
+        return { reply: "Sorry, that recipe came out wrong. Say yes and I'll try again.", understood: true, complete: true, progressed: false, stage: conversation.stage };
+    }
+
+    if (result.intent === 'change_dish' && conversation.stage === 'cooking') {
+        conversation.changeDish();
+    } else if (result.slots?.dish && result.steps && conversation.stage !== 'cooking' && conversation.isComplete()) {
         conversation.setDishOptions([result.slots.dish]);
         conversation.chooseDish(0, result.steps);
     } else if (conversation.stage === 'cooking' && result.intent !== 'question') {
@@ -47,11 +53,16 @@ export async function handleTurn(conversation, userText, detectIntent) {
         conversation.markAsked(nextQ);
     }
 
+    const step = progressed && conversation.currentStep();
+    const reply = step
+        ? `${result.reply} Step ${conversation.stepIndex + 1}/${conversation.steps.length}: ${step.instruction} ${step.question}`
+        : result.reply;
+
     return {
-        reply: result.reply,
+        reply,
         understood: true,
         progressed,
         complete: conversation.isComplete(),
         stage: conversation.stage
     };
-}
+}
