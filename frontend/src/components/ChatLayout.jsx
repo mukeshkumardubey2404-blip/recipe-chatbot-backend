@@ -7,14 +7,14 @@ const ChatLayout = ({ messages, connectionStatus, error, onSend, disabled, isThi
         <div className="container d-flex justify-content-center p-0 p-sm-3">
             <div className="chat-container">
                 <div className="card shadow w-100 border-0 h-100">
-                <ChatHeader />
+                <ChatHeader messages={messages} />
 
-                { /* Chat history area */}
+                {}
                 <div className="card-body bg-white d-flex flex-column overflow-auto">
                     <MessageList messages={messages} isThinking={isThinking} />
                 </div>
 
-                {/* Input area */}
+                {}
                 <div className="card-footer bg-white border-top p-3">
                     <p className="small text-muted mb-2" role="status">
                         Connection: {connectionStatus}
