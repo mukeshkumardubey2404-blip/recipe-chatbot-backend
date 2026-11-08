@@ -72,6 +72,14 @@ export class Conversation {
         return true;
     }
 
+    changeDish() {
+        this.stage = 'questions';
+        this.dishOptions = [];
+        this.chosenDish = null;
+        this.steps = [];
+        this.stepIndex = 0;
+    }
+
     nextStep() {
         if (this.stage !== 'cooking') {
             return null;
