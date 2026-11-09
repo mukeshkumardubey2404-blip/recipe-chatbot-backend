@@ -75,3 +75,32 @@
     padding: 1.5rem;
   }
 }
+
+/* --- Accessibility & Keyboard Focus States --- */
+:focus-visible {
+  outline: 3px solid #0d6efd;
+  outline-offset: 2px;
+}
+
+/* Ensure interactive elements have sufficient touch targets and cursor cues */
+button, .btn, input, select, textarea {
+  cursor: pointer;
+}
+
+input:focus, textarea:focus {
+  border-color: #86b7fe;
+  box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+
+/* Screen reader only utility class for accessibility labels */
+.visually-hidden-focusable:not(:focus):not(:focus-within) {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
