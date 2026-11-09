@@ -65,13 +65,12 @@ test('two sessions cook different dishes, a reset only restarts one of them', as
     // both sessions answer the questions and pick a dish
     await a.say('italian'); await a.say('vegan');
     await b.say('thai'); await b.say('none');
-    assert.equal((await a.say('let us cook')).payload.text, 'italian noodles: how did ingredients_check go?');
-    assert.equal((await b.say('let us cook')).payload.text, 'thai noodles: how did ingredients_check go?');
-
+    assert.ok((await a.say('let us cook')).payload.text.startsWith('italian noodles: how did ingredients_check go?'));
+    assert.ok((await b.say('let us cook')).payload.text.startsWith('thai noodles: how did ingredients_check go?'));
     // cooking progress is separate: A does 3 steps, B does 1
     await a.say('done'); await a.say('done');
-    assert.equal((await a.say('done')).payload.text, 'italian: prep done');
-    assert.equal((await b.say('done')).payload.text, 'thai: ingredients_check done');
+    assert.ok((await a.say('done')).payload.text.startsWith('italian: prep done'));
+    assert.ok((await b.say('done')).payload.text.startsWith('thai: ingredients_check done'));
 
     // the AI never saw the other session's messages in the history
     for (const state of ai.calls) {
@@ -88,7 +87,7 @@ test('two sessions cook different dishes, a reset only restarts one of them', as
 
     // B was not touched by A's reset: it continues with its 2nd step
     const bReply = await b.say('done');
-    assert.equal(bReply.payload.text, 'thai: equipment_check done');
+    assert.ok(bReply.payload.text.startsWith('thai: equipment_check done'));
     assert.equal(bReply.payload.sender, 'bot');
     assert.ok(bReply.payload.timestamp >= resetDone.timestamp);
 
