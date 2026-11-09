@@ -56,3 +56,22 @@
 .chat-container .rounded-top {
     border-radius: 0 !important;
 }
+
+/* --- Desktop Readability (1280px+ viewports) --- */
+@media (min-width: 1200px) {
+  .chat-container {
+    max-width: 900px;
+    margin: 2rem auto;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08);
+    border-radius: 0.75rem;
+    overflow: hidden;
+  }
+
+  /* Smooth scrolling and clean padding for transcript areas */
+  .chat-transcript, .card-body {
+    max-height: 70vh;
+    overflow-y: auto;
+    scroll-behavior: smooth;
+    padding: 1.5rem;
+  }
+}
