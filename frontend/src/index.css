@@ -15,6 +15,12 @@
     height: var(--chat--height--desktop);
 }
 
+/* Ensure long messages and text wrap properly on mobile viewports */
+.chat-container, .card, p, span, div {
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
 /* --- Tablet layout --- */
 @media (max-width: 992px) {
     .chat-container {
