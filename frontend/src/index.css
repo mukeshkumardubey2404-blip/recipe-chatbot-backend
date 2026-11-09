@@ -22,11 +22,23 @@
 }
 
 /* --- Tablet layout --- */
-@media (max-width: 992px) {
+@media (max-width: 768px) {
     .chat-container {
         max-width: var(--chat--max--width--tablet);
+        padding: 0.75rem;
     }
+    
+    /* Ensure input controls and buttons stay aligned and don't overflow on tablets */
+  .input-group, .chat-input-area {
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    font-size: 0.9rem;
+    padding: 0.5rem 0.75rem;
+  }
 }
+
 
 /* --- Mobile Layout --- */
 @media (max-wdith: 576px) {
