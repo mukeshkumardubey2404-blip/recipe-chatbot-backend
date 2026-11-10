@@ -2,7 +2,7 @@
 
 Fourloop is our Internet Technologies group project. We are building a chatbot that helps someone choose a recipe and cook it step by step. The app uses a React frontend, a Node.js/Express backend, and WebSockets for the conversation.
 
-The intended recipe flow has three parts: collect preferences such as diet, allergies, time, and available ingredients; suggest three dishes and let the user choose or ask for alternatives; then guide the chosen recipe one step at a time. We also plan to support at least 21 meaningful question-and-answer turns in a representative conversation.
+The intended recipe flow has three parts: collect preferences such as diet, allergies, time, and available ingredients; suggest one matching dish, and offer a different one if the user is unsure, says no, or wants to change it while cooking; then guide the chosen recipe one step at a time. We also plan to support at least 21 meaningful question-and-answer turns in a representative conversation.
 
 ## Current progress
 
@@ -57,7 +57,7 @@ The frontend currently uses Node's built-in test runner, so it does not have a s
 ## Work still to do
 
 - Configure the server with a real AI provider and recipe questions, including dietary and allergy constraints.
-- Connect the three-dish choice, alternatives, ingredient checks, substitutions, and cooking steps to the live conversation. Test 21+ meaningful recipe turns; the current 22-turn test uses scripted follow-up replies.
+- Connect ingredient checks and substitutions to the live conversation. Test 21+ meaningful recipe turns; the current 22-turn test uses scripted follow-up replies.
 - Add transcript export and reset controls to the frontend. The backend reset event exists, but there is no reset button yet.
 - Fix the `timestamp` prop in `MessageBubble.jsx`. Frontend lint currently fails, and rendering a chat message throws an error. The bot-thinking indicator also needs to follow pending replies rather than just connection setup.
 - Finish the UI states, accessibility checks, production setup, and Azure deployment. The provider, question bank, export, and notice work on separate branches still needs review and integration.
