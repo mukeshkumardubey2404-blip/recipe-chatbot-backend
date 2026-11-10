@@ -24,7 +24,7 @@ export async function handleTurn(conversation, userText, detectIntent) {
     }
 
     // the AI picked a dish: give the dish and its steps to the stage tracker
-    if (result.slots?.dish && !result.steps?.every((s) => s.instruction)) {
+    if (result.slots?.dish && result.steps && !result.steps.every((s) => s.instruction)) {
         return { reply: "Sorry, that recipe came out wrong. Say yes and I'll try again.", understood: true, complete: true, progressed: false, stage: conversation.stage };
     }
 
