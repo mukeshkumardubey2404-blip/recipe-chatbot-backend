@@ -94,3 +94,30 @@ test('detectIntent receives earlier messages as history', async () => {
     socket.terminate();
     await new Promise((resolve) => server.close(resolve));
 });
+
+test('closing the page while the AI is answering does not crash the server', async () => {
+    let finish;
+    const { server, url } = await startServer({
+        questions: ['cuisine'],
+        fallback: FALLBACK,
+        detectIntent: () => new Promise((resolve) => { finish = resolve; }),
+    });
+    const crashes = [];
+    const onCrash = (err) => crashes.push(err);
+    process.on('unhandledRejection', onCrash);
+
+    const socket = new WebSocket(url);
+    await nextMessage(socket);
+    socket.send(JSON.stringify({ type: 'user_message', payload: { text: 'hi' } }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    socket.close();
+    await new Promise((resolve) => socket.once('close', resolve));
+
+    finish({ understood: true, slots: {}, reply: 'too late' });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    process.off('unhandledRejection', onCrash);
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+    assert.deepEqual(crashes.map((err) => err.message), []);
+});

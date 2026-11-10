@@ -86,6 +86,8 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
                 }
                 busy = false;
 
+                if (socket.readyState !== socket.OPEN) return; // page was closed while the AI was answering
+
                 failures = turn.understood ? 0 : failures + 1;
 
                 if (failures >= fallback.maxFailures) {
