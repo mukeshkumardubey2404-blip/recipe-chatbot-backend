@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseModelReply, createDetectIntent, createClient } from '../src/llm/llmService.js';
+import { parseModelReply, createDetectIntent, createClient, AI_ERROR_REPLY } from '../src/llm/llmService.js';
+import { Conversation } from '../src/engine/conversation.js';
+import { handleTurn } from '../src/engine/dialogue.js';
 
 const CONFIG = {
     topic: 'cooking and recipes',
@@ -73,9 +75,39 @@ test('detectIntent sends prompt, limited history and user text', async () => {
     ]);
 });
 
-test('detectIntent throws when the model returns nothing', async () => {
-    const detectIntent = createDetectIntent({ config: CONFIG, client: fakeClient('') });
-    await assert.rejects(() => detectIntent('hi', {}), /empty/);
+function failingClient(error) {
+    return { chat: { completions: { create: async () => { throw error; } } } };
+}
+
+test('detectIntent answers with a friendly message when the model returns nothing or bad JSON', async () => {
+    for (const content of ['', 'not json', '{"intent":"order_pizza","reply":"Pizza!"}']) {
+        const result = await createDetectIntent({ config: CONFIG, client: fakeClient(content) })('hi', {});
+        assert.equal(result.reply, AI_ERROR_REPLY);
+        assert.equal(result.aiError, true);
+        assert.deepEqual(result.slots, {});
+    }
+});
+
+test('detectIntent answers with a friendly message when the AI request fails', async () => {
+    const error = Object.assign(new Error('Rate limit reached'), { status: 429 });
+    const config = { ...CONFIG, fallback: { aiErrorReply: 'Kitchen is busy, try again!' } };
+    const result = await createDetectIntent({ config, client: failingClient(error) })('hi', {});
+    assert.equal(result.reply, 'Kitchen is busy, try again!');
+    assert.equal(result.understood, false);
+});
+
+test('an AI failure keeps the answers and the current cooking step', async () => {
+    const conversation = new Conversation(['cuisine']);
+    conversation.setAnswer('cuisine', 'thai');
+    conversation.setDishOptions(['pad thai']);
+    conversation.chooseDish(0, [{ id: 'prep', instruction: 'Chop', question: 'Ready?' }, { id: 'cook', instruction: 'Fry', question: 'Hot?' }]);
+
+    const detectIntent = createDetectIntent({ config: CONFIG, client: failingClient(new Error('timeout')) });
+    const turn = await handleTurn(conversation, 'ok', detectIntent);
+
+    assert.equal(turn.reply, AI_ERROR_REPLY);
+    assert.equal(conversation.answers.cuisine, 'thai');
+    assert.equal(conversation.currentStep().id, 'prep');
 });
 
 test('detectIntent limits how long it waits and how often it retries', async () => {
