@@ -1,6 +1,8 @@
 import OpenAI from 'openai';
 import { buildSystemPrompt } from './prompt.js';
 
+export const INTENTS = ['answer', 'question', 'unknown', 'change_dish'];
+
 export const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/';
 
 export function createClient(token = process.env.GEMINI_API_KEY) {
@@ -30,6 +32,9 @@ export function parseModelReply(text, questions, cookingSteps = []) {
     }
     if (typeof data.intent !== 'string' || data.intent === '') {
         throw new Error('LLM reply is missing the "intent" field');
+    }
+    if (!INTENTS.includes(data.intent)) {
+        throw new Error(`LLM reply has an unsupported intent: ${data.intent}`);
     }
 
     const slots = {};

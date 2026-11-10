@@ -39,6 +39,10 @@ test('parseModelReply throws when the intent is missing', () => {
     assert.throws(() => parseModelReply('{"reply":"Hi"}', CONFIG.questions), /intent/);
 });
 
+test('parseModelReply throws on an unsupported intent', () => {
+    assert.throws(() => parseModelReply('{"intent":"order_pizza","slots":{},"reply":"Pizza!"}', CONFIG.questions), /unsupported intent/);
+});
+
 test('parseModelReply throws on bad output', () => {
     assert.throws(() => parseModelReply('not json', CONFIG.questions), /invalid JSON/);
     assert.throws(() => parseModelReply('{"intent":"answer"}', CONFIG.questions), /reply/);
