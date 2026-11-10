@@ -13,9 +13,11 @@ const CONFIG = {
 
 function fakeClient(content) {
     const calls = [];
+    const options = [];
     return {
         calls,
-        chat: { completions: { create: async (req) => { calls.push(req); return { choices: [{ message: { content } }] }; } } },
+        options,
+        chat: { completions: { create: async (req, opts) => { calls.push(req); options.push(opts); return { choices: [{ message: { content } }] }; } } },
     };
 }
 
@@ -70,6 +72,17 @@ test('detectIntent sends prompt, limited history and user text', async () => {
 test('detectIntent throws when the model returns nothing', async () => {
     const detectIntent = createDetectIntent({ config: CONFIG, client: fakeClient('') });
     await assert.rejects(() => detectIntent('hi', {}), /empty/);
+});
+
+test('detectIntent limits how long it waits and how often it retries', async () => {
+    const client = fakeClient('{"intent":"answer","slots":{},"reply":"Hi"}');
+    await createDetectIntent({ config: CONFIG, client })('hi', {});
+    assert.deepEqual(client.options[0], { timeout: 15000, maxRetries: 1 });
+
+    const custom = fakeClient('{"intent":"answer","slots":{},"reply":"Hi"}');
+    const config = { ...CONFIG, llm: { ...CONFIG.llm, timeoutMs: 5000, maxRetries: 0 } };
+    await createDetectIntent({ config, client: custom })('hi', {});
+    assert.deepEqual(custom.options[0], { timeout: 5000, maxRetries: 0 });
 });
 
 test('createClient returns null without a token', () => {

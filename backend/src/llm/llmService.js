@@ -52,6 +52,7 @@ export function createDetectIntent({ config, client }) {
     }
     const model = config.llm.model;
     const historyLimit = config.llm.historyLimit ?? 10;
+    const limits = { timeout: config.llm.timeoutMs ?? 15000, maxRetries: config.llm.maxRetries ?? 1 };
 
     return async function detectIntent(userText, state = {}) {
         const history = (state.history || []).slice(-historyLimit).map((m) => ({
@@ -68,7 +69,7 @@ export function createDetectIntent({ config, client }) {
                 ...history,
                 { role: 'user', content: userText },
             ],
-        });
+        }, limits);
 
         const text = completion?.choices?.[0]?.message?.content;
         if (!text) {
