@@ -31,6 +31,7 @@ export default function useChatConnection() {
 
   useEffect(() => {
     let active = true;
+    let hadConnectionError = false;
     const client = createSocketClient({
       onOpen: () => {
         if (active) setConnectionStatus(CONNECTION_STATUS.CONNECTED);
@@ -73,10 +74,14 @@ export default function useChatConnection() {
           inFlightRef.current = false;
           setPendingReplies(0);
           setConnectionStatus(CONNECTION_STATUS.DISCONNECTED);
+          if (!hadConnectionError) {
+            reportError('Chat connection closed. Refresh the page to reconnect.');
+          }
         }
       },
       onError: () => {
         if (active) {
+          hadConnectionError = true;
           inFlightRef.current = false;
           setPendingReplies(0);
           reportConnectionError('WebSocket connection failed');
@@ -89,6 +94,7 @@ export default function useChatConnection() {
     try {
       client.connect();
     } catch (connectionError) {
+      hadConnectionError = true;
       reportConnectionError(errorMessage(connectionError));
     }
 
