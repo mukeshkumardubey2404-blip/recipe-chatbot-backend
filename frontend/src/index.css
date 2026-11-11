@@ -16,9 +16,14 @@
 }
 
 /* Ensure long messages and text wrap properly on mobile viewports */
-.chat-container, .card-body * {
+.chat-container .card-body * {
   overflow-wrap: break-word;
   word-break: break-word;
+}
+
+.chat-container form .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 /* --- Tablet layout --- */
