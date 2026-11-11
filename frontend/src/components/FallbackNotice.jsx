@@ -1,5 +1,3 @@
-import React from 'react';
-
 const FallbackNotice = ({
   message = "I didn't quite catch that. Could you clarify your request or start over?",
   onRestart,

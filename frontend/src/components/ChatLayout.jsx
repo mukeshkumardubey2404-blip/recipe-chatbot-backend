@@ -1,8 +1,10 @@
 import ChatHeader from './ChatHeader';
 import MessageList from './MessageList';
 import MessageComposer from './MessageComposer';
+import ErrorNotice from './ErrorNotice';
+import FallbackNotice from './FallbackNotice';
 
-const ChatLayout = ({ messages, connectionStatus, error, onSend, disabled, isThinking }) => {
+const ChatLayout = ({ messages, connectionStatus, error, onSend, disabled, isThinking, onRetry, onClarify, onRestart, showFallback }) => {
     return (
         <div className="container d-flex justify-content-center p-0 p-sm-3">
             <div className="chat-container">
@@ -19,7 +21,8 @@ const ChatLayout = ({ messages, connectionStatus, error, onSend, disabled, isThi
                     <p className="small text-muted mb-2" role="status">
                         Connection: {connectionStatus}
                     </p>
-                    {error && <p className="small text-danger mb-2" role="alert">{error}</p>}
+                    {error && <ErrorNotice error={error} onRetry={onRetry} />}
+                    {showFallback && <FallbackNotice onClarify={onClarify} onRestart={onRestart} />}
                     <MessageComposer onSend={onSend} disabled={disabled} />
                 </div>
                 </div>

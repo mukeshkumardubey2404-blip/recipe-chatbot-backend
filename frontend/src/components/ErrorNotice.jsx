@@ -1,5 +1,3 @@
-import React from 'react';
-
 const ErrorNotice = ({ type = 'provider', title, message, onRetry }) => {
   const getLabel = () => {
     switch (type) {

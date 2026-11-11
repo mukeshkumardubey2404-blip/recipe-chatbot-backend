@@ -1,5 +1,3 @@
-import React from 'react';
-
 const RecipeSummary = ({ recipe }) => {
     if (!recipe) return null;
 
@@ -28,13 +26,13 @@ const RecipeSummary = ({ recipe }) => {
                             </ul>
                         </div>
                     )}
-                  {steps.length > 0 0 && (
+                  {steps.length > 0 && (
                     <div>
                         <h6 className="fw-semibold text-secondary mb-2">Instructions</h6>
                         <ol className="mb-0 ps-3">
                             {steps.map((step, idx) => (
                                 <li key={idx} className="small mb-1">
-                                    {steps}
+                                    {step}
                                 </li>
                             ))}
                         </ol>
