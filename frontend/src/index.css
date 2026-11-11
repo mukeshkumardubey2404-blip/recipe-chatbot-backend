@@ -1,22 +1,22 @@
 /* --- Design --- */
 :root {
-    --chat--max--width--desktop: 800px;
-    --chat--max--width--tablet: 95%;
-    --chat--max--width--mobile: 100%;
-    --chat--height--desktop: 80vh;
-    --chat--height--mobile: 100vh;
+  --chat--max--width--desktop: 800px;
+  --chat--max--width--tablet: 95%;
+  --chat--max--width--mobile: 100%;
+  --chat--height--desktop: 80vh;
+  --chat--height--mobile: 100vh;
 }
 
 /* --- Responsive Base --- */
 .chat-container {
-    width: 100%;
-    margin: 0 auto;
-    max-width: var(--chat--max--width--desktop);
-    height: var(--chat--height--desktop);
+  width: 100%;
+  margin: 0 auto;
+  max-width: var(--chat--max--width--desktop);
+  height: var(--chat--height--desktop);
 }
 
 /* Ensure long messages and text wrap properly on mobile viewports */
-.chat-container, .card, p, span, div {
+.chat-container, .card-body * {
   overflow-wrap: break-word;
   word-break: break-word;
 }
@@ -24,13 +24,12 @@
 /* --- Tablet layout --- */
 @media (max-width: 768px) {
     .chat-container {
-        max-width: var(--chat--max--width--tablet);
-        padding: 0.75rem;
+      max-width: var(--chat--max--width--tablet);
+      padding: 0.75rem;
     }
-    
     /* Ensure input controls and buttons stay aligned and don't overflow on tablets */
-  .input-group, .chat-input-area {
-    flex-wrap: wrap;
+    .chat-container form {
+      flex-wrap: wrap;
   }
 
   .btn {
@@ -41,20 +40,17 @@
 
 
 /* --- Mobile Layout --- */
-@media (max-wdith: 576px) {
-    .chat-container{
-        max-width: var(--chat--max--width--mobile);
-        max-height: var(--chat--height--desktop);
-    }
-}
+@media (max-width: 576px) {
+  .chat-container{
+    max-width: var(--chat--max--width--mobile);
+    max-height: var(--chat--height--desktop);
+  }
+
 
 /* --- Removing rounded corners on small phones --- */
-.chat-container .card {
+  .chat-container .card, .chat-container .rounded-top {
     border-radius: 0 !important;
-    height: 100%;
-}
-.chat-container .rounded-top {
-    border-radius: 0 !important;
+  }
 }
 
 /* --- Desktop Readability (1280px+ viewports) --- */
@@ -68,7 +64,7 @@
   }
 
   /* Smooth scrolling and clean padding for transcript areas */
-  .chat-transcript, .card-body {
+  .card-body {
     max-height: 70vh;
     overflow-y: auto;
     scroll-behavior: smooth;
@@ -83,24 +79,11 @@
 }
 
 /* Ensure interactive elements have sufficient touch targets and cursor cues */
-button, .btn, input, select, textarea {
+button, .btn, select {
   cursor: pointer;
 }
 
 input:focus, textarea:focus {
   border-color: #86b7fe;
   box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
-}
-
-/* Screen reader only utility class for accessibility labels */
-.visually-hidden-focusable:not(:focus):not(:focus-within) {
-  position: absolute !important;
-  width: 1px !important;
-  height: 1px !important;
-  padding: 0 !important;
-  margin: -1px !important;
-  overflow: hidden !important;
-  clip: rect(0, 0, 0, 0) !important;
-  white-space: nowrap !important;
-  border: 0 !important;
 }
