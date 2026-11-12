@@ -3,21 +3,17 @@ import useChatConnection from './hooks/useChatConnection';
 import 'bootstrap/dist/css/bootstrap.min.css'
 
 function App () {
-  const { messages, connectionStatus, error, sendMessage, canSend, isThinking, retryConnection, sendClarification, restartChat, isFallback } = useChatConnection();
+  const { messages, connectionStatus, error, sendMessage, canSend, isThinking } = useChatConnection();
 
   return(
-    <div className="bg-light min-vh-100 d-flex align-itmes-center py-4">
+    <div className="bg-light min-vh-100 d-flex align-items-center py-4">
       <ChatLayout
         messages={messages}
         connectionStatus={connectionStatus}
         error={error}
         onSend={sendMessage}
         disabled={!canSend}
-        isThinking={isThinking ?? (connectionStatus === "connecting")}
-        onRetry={retryConnection}
-        onClarify={sendClarification}
-        onRestart={restartChat}
-        showFallback={isFallback}
+        isThinking={isThinking}
       />
     </div>
   );

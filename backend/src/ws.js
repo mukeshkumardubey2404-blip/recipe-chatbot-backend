@@ -11,17 +11,38 @@ async function aiNotConnected() {
     return { understood: false, slots: {}, reply: 'The AI is not connected yet.' };
 }
 
+const DEFAULT_FALLBACK = {
+    unknownReply: "Sorry, I didn't get that. Could you rephrase it?",
+    maxFailures: 3,
+    restartMessage: "Let's start over.",
+};
+
 export function attachWebSocket(httpServer, sessions, options = {}) {
     const questions = options.questions || [];
     const detectIntent = options.detectIntent || aiNotConnected;
+    const fallback = { ...DEFAULT_FALLBACK, ...(options.fallback || {}) };
+    const greeting = options.greeting;
 
     const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
 
     wss.on('connection', (socket) => {
         const sessionId = sessions.create();
         const conversation = new Conversation(questions);
+        let failures = 0;
+        const seenIds = new Set();   // message ids we already handled
+        let busy = false;            // true while we wait for the AI
+
+        const detectWithHistory = (text, state) =>
+            detectIntent(text, { ...state, history: sessions.getMessages(sessionId).slice(0, -1) });
+
+        function sendGreeting() {
+            if (!greeting) return;
+            const botMessage = sessions.addMessage(sessionId, 'bot', greeting);
+            send(socket, 'bot_message', botMessage);
+        }
 
         send(socket, 'hello', { sessionId });
+        sendGreeting();
 
         socket.on('message', async (raw) => {
             const result = parseClientEvent(raw.toString());
@@ -32,19 +53,61 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
             }
 
             if (result.event.type === 'user_message') {
-                const text = result.event.payload.text;
+                const { text, id } = result.event.payload;
+                const clientSession = result.event.payload.sessionId;
+
+                if (clientSession !== undefined && clientSession !== sessionId) {
+                    send(socket, 'error', { code: 'session_mismatch' });
+                    return;
+                }
+
+                if (busy) {
+                    send(socket, 'error', { code: 'busy' });
+                    return;
+                }
+
+                if (id !== undefined) {
+                    if (seenIds.has(id)) {
+                        send(socket, 'error', { code: 'duplicate_id' });
+                        return;
+                    }
+                    seenIds.add(id);
+                }
+
                 sessions.addMessage(sessionId, 'user', text);
 
-                const turn = await handleTurn(conversation, text, detectIntent);
-                const reply = sessions.addMessage(sessionId, 'bot', turn.reply);
+                busy = true;
+                let turn;
+                try {
+                    turn = await handleTurn(conversation, text, detectWithHistory);
+                } catch (err) {
+                    console.error('detectIntent failed:', err.message);
+                    turn = { reply: fallback.unknownReply, understood: false, complete: false };
+                }
+                busy = false;
 
+                failures = turn.understood ? 0 : failures + 1;
+
+                if (failures >= fallback.maxFailures) {
+                    //too many failed turns, start over
+                    failures = 0;
+                    conversation.reset();
+                    sessions.reset(sessionId);
+                    const restart = sessions.addMessage(sessionId, 'bot', fallback.restartMessage);
+                    send(socket, 'bot_message', restart);
+                    return;
+                }
+
+                const reply = sessions.addMessage(sessionId, 'bot', turn.reply || fallback.unknownReply);
                 send(socket, 'bot_message', reply);
             }
 
             if (result.event.type === 'reset') {
                 sessions.reset(sessionId);
                 conversation.reset();
+                failures = 0;
                 send(socket, 'reset_done', {});
+                sendGreeting();
             }
         });
 

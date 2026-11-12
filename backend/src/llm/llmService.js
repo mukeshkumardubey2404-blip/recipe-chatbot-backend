@@ -1,0 +1,79 @@
+import OpenAI from 'openai';
+import { buildSystemPrompt } from './prompt.js';
+
+export const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/';
+
+export function createClient(token = process.env.GEMINI_API_KEY) {
+    if (!token) {
+        return null;
+    }
+    return new OpenAI({ baseURL: GEMINI_URL, apiKey: token });
+}
+
+function readSteps(steps, ids) {
+    const valid = Array.isArray(steps) && steps.length === ids.length
+        && steps.every((s) => s && typeof s.instruction === 'string' && typeof s.question === 'string' && s.question.trim());
+    return ids.map((id, i) => valid
+        ? { id, instruction: steps[i].instruction.trim(), question: steps[i].question.trim() }
+        : { id, instruction: null, question: null });
+}
+
+export function parseModelReply(text, questions, cookingSteps = []) {
+    let data;
+    try {
+        data = JSON.parse(text);
+    } catch {
+        throw new Error('LLM returned invalid JSON');
+    }
+    if (!data || typeof data.reply !== 'string' || data.reply.trim() === '') {
+        throw new Error('LLM reply is missing the "reply" field');
+    }
+    if (typeof data.intent !== 'string' || data.intent === '') {
+        throw new Error('LLM reply is missing the "intent" field');
+    }
+
+    const slots = {};
+    if (data.slots && typeof data.slots === 'object') {
+        for (const [name, value] of Object.entries(data.slots)) {
+            if ((questions.includes(name) || name === 'dish') && value != null && String(value).trim()) {
+                slots[name] = String(value).trim();
+            }
+        }
+    }
+
+    const result = { understood: data.intent !== 'unknown', intent: data.intent, slots, reply: data.reply.trim() };
+    if (slots.dish) result.steps = readSteps(data.steps, cookingSteps);
+    return result;
+}
+
+export function createDetectIntent({ config, client }) {
+    if (!client) {
+        throw new Error('No AI client, check GEMINI_API_KEY');
+    }
+    const model = config.llm.model;
+    const historyLimit = config.llm.historyLimit ?? 10;
+
+    return async function detectIntent(userText, state = {}) {
+        const history = (state.history || []).slice(-historyLimit).map((m) => ({
+            role: m.sender === 'bot' ? 'assistant' : 'user',
+            content: m.text,
+        }));
+
+        const completion = await client.chat.completions.create({
+            model,
+            temperature: 0.3,
+            response_format: { type: 'json_object' },
+            messages: [
+                { role: 'system', content: buildSystemPrompt(config, state) },
+                ...history,
+                { role: 'user', content: userText },
+            ],
+        });
+
+        const text = completion?.choices?.[0]?.message?.content;
+        if (!text) {
+            throw new Error('LLM returned an empty response');
+        }
+        return parseModelReply(text, config.questions, config.cookingSteps);
+    };
+}

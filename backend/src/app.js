@@ -12,7 +12,7 @@ export function createServer(options={}) {
     });
 
     app.get('/health', (req, res) => {
-        res.json({status: 'ok'});
+        res.json({status: 'ok', uptime: Math.round(process.uptime())});
     });
     const server = http.createServer(app);
     attachWebSocket(server, new SessionStore(), options);

@@ -2,12 +2,13 @@ export class Conversation {
     constructor(questions = []) {
         this.questions = questions; // e.g. ['cuisine', 'diet', 'servings']
         this.answers = {};          // e.g. { cuisine: 'asian' }
-        this.asked = [];
+        this.asked = [];    // names of questions already asked
         this.stage = 'questions';
         this.dishOptions = [];
         this.chosenDish = null;
         this.steps = [];
-        this.stepIndex = 0;// names of questions already asked
+        this.stepIndex = 0;
+        this.lastSuccess =null;
     }
 
     setAnswer(name, value) {
@@ -78,9 +79,24 @@ export class Conversation {
         const step = this.steps[this.stepIndex];
         this.stepIndex += 1;
         if (this.stepIndex >= this.steps.length) {
-            this.stage = 'done';
+            this.stage = 'closing';
         }
         return step;
+    }
+
+    currentStep() {
+        if(this.stage !== 'cooking') {
+            return null;
+        }
+        return this.steps[this.stepIndex];
+    }
+
+    finish() {
+        if (this.stage !== 'closing') {
+            return false;
+        }
+        this.stage = 'done';
+        return true;
     }
 
     reset() {
@@ -91,5 +107,6 @@ export class Conversation {
         this.chosenDish = null;
         this.steps = [];
         this.stepIndex = 0;
+        this.lastSuccess =null;
     }
 }

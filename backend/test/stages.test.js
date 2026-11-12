@@ -40,7 +40,7 @@ test('steps come one by one and the last one ends the recipe', () => {
     assert.equal(c.nextStep(), 'Boil water');
     assert.equal(c.stage, 'cooking');
     assert.equal(c.nextStep(), 'Add pasta');
-    assert.equal(c.stage, 'done');
+    assert.equal(c.stage, 'closing');
     assert.equal(c.nextStep(), null);
 });
 

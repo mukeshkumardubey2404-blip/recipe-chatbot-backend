@@ -1,41 +1,45 @@
 import { useEffect, useRef } from 'react';
 import MessageBubble from './MessageBubble';
+import TypingIndicator from './TypingIndicator';
 
-const MessageList = ({messages, isThinking }) => {
-const bottomRef = useRef(null);
+const MessageList = ({ messages, isThinking }) => {
+    const bottomRef = useRef(null);
+    const visibleMessages = messages ?? [];
 
-  // CHAT-05: Auto-scroll when messages update or bot starts thinking
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isThinking]);
+    useEffect(() => {
+        bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, [messages, isThinking]);
 
-  if (!messages || messages.length === 0) {
-    return <p className="text-muted text-center m-auto">Conversation is empty...</p>;
-  }
+    if (visibleMessages.length === 0 && !isThinking) {
+        return <p className="text-muted text-center m-auto">Conversation is empty...</p>;
+    }
 
-  return (
-    <div className="w-100" role="log" aria-live="polite">
-      {messages.map((msg, index) => (
-        <MessageBubble
-          key={msg.id || index}
-          text={msg.text}
-          sender={msg.sender}
-          timestamp={msg.timestamp}
-        />
-      ))}
-
-      {/* CHAT-05: Bot thinking indicator */}
-      {isThinking && (
-        <div className="d-flex justify-content-start mb-3" aria-label="Bot is typing">
-          <div className="p-3 rounded-4 bg-light border text-muted small">
-            <span>Bot is thinking...</span>
-          </div>
-        </div>
-      )}
-
-      <div ref={bottomRef} />
-    </div>
-  );
+    return (
+        <ul
+            className="list-unstyled p-0 m-0 w-100"
+            role="log"
+            aria-live="polite"
+            aria-label="Chat message history"
+            tabIndex={0}
+        >
+            {visibleMessages.map((msg, index) => (
+                <li key={msg.id || index} className="mb-3">
+                    <MessageBubble
+                        text={msg.text}
+                        sender={msg.sender}
+                        timestamp={msg.timestamp}
+                        recipe={msg.recipe}
+                    />
+                </li>
+            ))}
+            {isThinking && (
+                <li>
+                    <TypingIndicator />
+                </li>
+            )}
+            <li ref={bottomRef} style={{ listStyle: 'none' }} aria-hidden="true" />
+        </ul>
+    );
 };
 
 export default MessageList;

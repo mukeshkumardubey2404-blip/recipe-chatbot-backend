@@ -18,4 +18,6 @@ test('health route answers with status ok', async () => {
     assert.equal(response.status, 200);
     const body = await response.json();
     assert.equal(body.status, 'ok');
+    assert.equal(typeof body.uptime,  'number');
+    assert.ok(body.uptime >=0);
 });
