@@ -1,4 +1,14 @@
-export async function handleTurn(conversation, userText, detectIntent) {
+const DEFAULT_CLOSING_PROMPT = 'Would you like a dessert or another recipe?';
+const HOLD_STEP_REQUEST = /\b(?:not ready|not done|not finished|wait|pause|hold on|stop)\b/i;
+
+function hasValidSteps(steps) {
+    return Array.isArray(steps) && steps.length > 0 && steps.every((step) =>
+        step && typeof step.id === 'string' && step.id.trim()
+        && typeof step.instruction === 'string' && step.instruction.trim()
+        && typeof step.question === 'string' && step.question.trim());
+}
+
+export async function handleTurn(conversation, userText, detectIntent, closingPrompt = DEFAULT_CLOSING_PROMPT) {
     const missing = conversation.questions.filter((name) => conversation.answers[name] === undefined); // questions that have no answer yet
     const state = { answers: conversation.answers, missing, stage: conversation.stage };
 
@@ -19,17 +29,30 @@ export async function handleTurn(conversation, userText, detectIntent) {
     const stepBefore = conversation.stepIndex;
 
     // Loop over detected slots and save each answer into the conversation
-    for (const name in result.slots) {
-        conversation.setAnswer(name, result.slots[name]);
+    for (const [name, value] of Object.entries(result.slots || {})) {
+        conversation.setAnswer(name, value);
     }
 
     // the AI picked a dish: give the dish and its steps to the stage tracker
-    if (result.slots?.dish && result.steps && conversation.stage === 'questions' && conversation.isComplete()) {
+    if (result.slots?.dish && conversation.stage === 'questions' && conversation.isComplete()
+        && !hasValidSteps(result.steps)) {
+        return {
+            reply: "I couldn't generate reliable cooking steps. Please ask me to try that recipe again.",
+            understood: true,
+            complete: false,
+            progressed: false,
+            stage: conversation.stage,
+        };
+    }
+
+    if (result.intent === 'change_dish' && ['cooking', 'closing', 'done'].includes(conversation.stage)) {
+        conversation.changeDish();
+    } else if (result.slots?.dish && conversation.stage === 'questions' && conversation.isComplete()) {
         conversation.setDishOptions([result.slots.dish]);
         conversation.chooseDish(0, result.steps);
-    } else if (conversation.stage === 'cooking' && result.intent !== 'question') {
+    } else if (conversation.stage === 'cooking' && result.intent === 'next_step' && !HOLD_STEP_REQUEST.test(userText)) {
         conversation.nextStep();
-    } else if (conversation.stage === 'closing' && result.intent !== 'question') {
+    } else if (conversation.stage === 'closing' && result.intent === 'answer') {
         conversation.finish();
     }
 
@@ -47,8 +70,17 @@ export async function handleTurn(conversation, userText, detectIntent) {
         conversation.markAsked(nextQ);
     }
 
+    const step = progressed && conversation.currentStep();
+    const prompt = typeof closingPrompt === 'string' && closingPrompt.trim()
+        ? closingPrompt.trim() : DEFAULT_CLOSING_PROMPT;
+    const reply = stageBefore === 'cooking' && conversation.stage === 'closing'
+        ? `Recipe complete! ${prompt}`
+        : step
+            ? `${result.reply} Step ${conversation.stepIndex + 1}/${conversation.steps.length}: ${step.instruction} ${step.question}`
+            : result.reply;
+
     return {
-        reply: result.reply,
+        reply,
         understood: true,
         progressed,
         complete: conversation.isComplete(),

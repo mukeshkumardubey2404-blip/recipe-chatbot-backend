@@ -14,6 +14,7 @@ const server = createServer({
     questions: config.questions,
     fallback: config.fallback,
     greeting: config.greeting,
+    closingPrompt: config.questionText?.[config.closingQuestion],
     detectIntent: client ? createDetectIntent({ config, client }) : undefined,
 });
 
