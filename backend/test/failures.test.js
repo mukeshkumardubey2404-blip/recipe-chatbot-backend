@@ -121,3 +121,62 @@ test('closing the page while the AI is answering does not crash the server', asy
     await new Promise((resolve) => server.close(resolve));
     assert.deepEqual(crashes.map((err) => err.message), []);
 });
+
+test('restarts after maxNoProgress understood turns that fill no question', async () => {
+    const { server, url } = await startServer({
+        questions: ['cuisine'],
+        fallback: { ...FALLBACK, maxNoProgress: 3 },
+        detectIntent: async () => ({ understood: true, intent: 'question', slots: {}, reply: 'Sure!' }),
+    });
+    const socket = new WebSocket(url);
+    await nextMessage(socket);
+
+    assert.equal((await say(socket, 'a')).payload.text, 'Sure!');
+    assert.equal((await say(socket, 'b')).payload.text, 'Sure!');
+    assert.equal((await say(socket, 'c')).payload.text, 'Starting over!');
+
+    socket.terminate();
+    await new Promise((resolve) => server.close(resolve));
+});
+
+test('a saved answer resets the no-progress counter', async () => {
+    let turn = 0;
+    const { server, url } = await startServer({
+        questions: ['cuisine', 'diet'],
+        fallback: { ...FALLBACK, maxNoProgress: 2 },
+        detectIntent: async () => {
+            turn += 1;
+            return { understood: true, intent: 'answer', slots: turn === 2 ? { cuisine: 'thai' } : {}, reply: 'turn ' + turn };
+        },
+    });
+    const socket = new WebSocket(url);
+    await nextMessage(socket);
+
+    assert.equal((await say(socket, 'a')).payload.text, 'turn 1');
+    assert.equal((await say(socket, 'b')).payload.text, 'turn 2');
+    assert.equal((await say(socket, 'c')).payload.text, 'turn 3');
+
+    socket.terminate();
+    await new Promise((resolve) => server.close(resolve));
+});
+
+test('questions after all answers are in never trigger the no-progress restart', async () => {
+    let turn = 0;
+    const { server, url } = await startServer({
+        questions: ['cuisine'],
+        fallback: { ...FALLBACK, maxNoProgress: 2 },
+        detectIntent: async (text, state) => {
+            turn += 1;
+            return { understood: true, intent: 'question', slots: state.missing.length ? { cuisine: 'thai' } : {}, reply: 'turn ' + turn };
+        },
+    });
+    const socket = new WebSocket(url);
+    await nextMessage(socket);
+
+    for (let i = 1; i <= 4; i++) {
+        assert.equal((await say(socket, 'q' + i)).payload.text, 'turn ' + i);
+    }
+
+    socket.terminate();
+    await new Promise((resolve) => server.close(resolve));
+});
