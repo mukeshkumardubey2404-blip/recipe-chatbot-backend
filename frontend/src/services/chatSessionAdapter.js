@@ -33,6 +33,11 @@ export function serializeUserMessage(text) {
   return JSON.stringify({ type: 'user_message', payload: { text: trimmed } });
 }
 
+/** @returns {string} */
+export function serializeReset() {
+  return JSON.stringify({ type: 'reset', payload: {} });
+}
+
 /**
  * @param {unknown} raw
  * @returns {ServerEvent}

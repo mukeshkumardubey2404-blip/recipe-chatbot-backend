@@ -6,7 +6,7 @@ import {
   chatSessionReducer,
   createInitialChatSessionState,
 } from '../src/hooks/useChatSession.js';
-import { parseServerMessage, serializeUserMessage } from '../src/services/chatSessionAdapter.js';
+import { parseServerMessage, serializeReset, serializeUserMessage } from '../src/services/chatSessionAdapter.js';
 
 test('a session can connect, send a message, and receive the current backend reply', () => {
   let state = createInitialChatSessionState();
@@ -115,11 +115,25 @@ test('server errors preserve the session and reset clears only conversation data
   assert.equal(state.connectionStatus, CONNECTION_STATUS.CONNECTED);
   assert.equal(state.error, 'Server error: too_long');
 
+  assert.deepEqual(JSON.parse(serializeReset()), { type: 'reset', payload: {} });
   assert.equal(parseServerMessage(JSON.stringify({ type: 'reset_done', payload: {} })).type, 'reset_done');
   state = chatSessionReducer(state, { type: CHAT_SESSION_ACTION.SESSION_RESET });
   assert.equal(state.sessionId, 'session-1');
   assert.deepEqual(state.messages, []);
   assert.equal(state.error, null);
+
+  const greeting = parseServerMessage(JSON.stringify({
+    type: 'bot_message',
+    payload: { sender: 'bot', text: 'What would you like to cook?', timestamp: '2026-10-31T10:00:01.000Z' },
+  }));
+  assert.equal(greeting.type, 'bot_message');
+  state = chatSessionReducer(state, {
+    type: CHAT_SESSION_ACTION.MESSAGE_ADDED,
+    payload: greeting.message,
+  });
+  assert.deepEqual(state.messages.map(({ sender, text }) => ({ sender, text })), [
+    { sender: 'bot', text: 'What would you like to cook?' },
+  ]);
 });
 
 test('the adapter rejects blank, oversized, and malformed messages', () => {
