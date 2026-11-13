@@ -8,6 +8,11 @@ function hasValidSteps(steps) {
         && typeof step.question === 'string' && step.question.trim());
 }
 
+function hasValidIngredients(ingredients) {
+    return Array.isArray(ingredients) && ingredients.length > 0
+        && ingredients.every((item) => typeof item === 'string' && item.trim());
+}
+
 export async function handleTurn(conversation, userText, detectIntent, closingPrompt = DEFAULT_CLOSING_PROMPT) {
     const missing = conversation.questions.filter((name) => conversation.answers[name] === undefined); // questions that have no answer yet
     const state = { answers: conversation.answers, missing, stage: conversation.stage };
@@ -20,7 +25,10 @@ export async function handleTurn(conversation, userText, detectIntent, closingPr
 
     // if the AI couldn't understand the user's input, return early
     if (!result.understood) {
-        return { reply: result.reply, understood: false, complete: false, progressed: false, stage: conversation.stage };
+        return {
+            reply: result.reply, understood: false, complete: false, progressed: false,
+            stage: conversation.stage, ...(result.aiError ? { aiError: true } : {}),
+        };
     }
 
     // Count answers and record state/step index before processing this turn
@@ -33,11 +41,12 @@ export async function handleTurn(conversation, userText, detectIntent, closingPr
         conversation.setAnswer(name, value);
     }
 
-    // the AI picked a dish: give the dish and its steps to the stage tracker
-    if (result.slots?.dish && conversation.stage === 'questions' && conversation.isComplete()
-        && !hasValidSteps(result.steps)) {
+    // Only select a dish when every part of its recipe is usable.
+    const selectingDish = result.slots?.dish && conversation.stage === 'questions' && conversation.isComplete();
+    if (selectingDish && (typeof result.slots.dish !== 'string' || !result.slots.dish.trim()
+        || !hasValidSteps(result.steps) || !hasValidIngredients(result.ingredients))) {
         return {
-            reply: "I couldn't generate reliable cooking steps. Please ask me to try that recipe again.",
+            reply: "I couldn't generate reliable recipe details. Please ask me to try that recipe again.",
             understood: true,
             complete: false,
             progressed: false,
@@ -45,11 +54,18 @@ export async function handleTurn(conversation, userText, detectIntent, closingPr
         };
     }
 
+    let recipe;
     if (result.intent === 'change_dish' && ['cooking', 'closing', 'done'].includes(conversation.stage)) {
         conversation.changeDish();
-    } else if (result.slots?.dish && conversation.stage === 'questions' && conversation.isComplete()) {
-        conversation.setDishOptions([result.slots.dish]);
+    } else if (selectingDish) {
+        const title = result.slots.dish.trim();
+        conversation.setDishOptions([title]);
         conversation.chooseDish(0, result.steps);
+        recipe = {
+            title,
+            ingredients: result.ingredients.map((item) => item.trim()),
+            steps: result.steps.map((step) => step.instruction.trim()),
+        };
     } else if (conversation.stage === 'cooking' && result.intent === 'next_step' && !HOLD_STEP_REQUEST.test(userText)) {
         conversation.nextStep();
     } else if (conversation.stage === 'closing' && result.intent === 'answer') {
@@ -84,6 +100,7 @@ export async function handleTurn(conversation, userText, detectIntent, closingPr
         understood: true,
         progressed,
         complete: conversation.isComplete(),
-        stage: conversation.stage
+        stage: conversation.stage,
+        ...(recipe ? { recipe } : {}),
     };
 }

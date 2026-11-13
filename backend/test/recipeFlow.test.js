@@ -21,7 +21,7 @@ function makeFakeAI() {
             return { understood: true, intent: 'answer', slots, reply: 'ok' };
         }
         if (state.stage === 'questions') {
-            return { understood: true, intent: 'answer', slots: { dish: 'pad thai' }, steps: STEPS, reply: 'Pad Thai it is!' };
+            return { understood: true, intent: 'answer', slots: { dish: 'pad thai' }, ingredients: ['200 g rice noodles'], steps: STEPS, reply: 'Pad Thai it is!' };
         }
         if (userText.includes('different recipe')) {
             return { understood: true, intent: 'change_dish', slots: {}, reply: 'How about curry instead?' };
@@ -132,7 +132,7 @@ test('malformed recipe steps leave the dish unselected and ask for a retry', asy
         const c = new Conversation(['cuisine']);
         c.setAnswer('cuisine', 'thai');
         const detectIntent = async () => ({
-            understood: true, intent: 'answer', slots: { dish: 'pad thai' }, steps, reply: 'Pad Thai it is!',
+            understood: true, intent: 'answer', slots: { dish: 'pad thai' }, ingredients: ['200 g rice noodles'], steps, reply: 'Pad Thai it is!',
         });
         const turn = await handleTurn(c, 'pad thai please', detectIntent);
         assert.equal(turn.stage, 'questions');

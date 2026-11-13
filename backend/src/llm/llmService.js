@@ -12,10 +12,19 @@ export function createClient(token = process.env.GEMINI_API_KEY) {
 
 function readSteps(steps, ids) {
     const valid = Array.isArray(steps) && steps.length === ids.length
-        && steps.every((s) => s && typeof s.instruction === 'string' && typeof s.question === 'string' && s.question.trim());
+        && steps.every((s) => s && typeof s.instruction === 'string' && s.instruction.trim()
+            && typeof s.question === 'string' && s.question.trim());
     return ids.map((id, i) => valid
         ? { id, instruction: steps[i].instruction.trim(), question: steps[i].question.trim() }
         : { id, instruction: null, question: null });
+}
+
+function readIngredients(ingredients) {
+    if (!Array.isArray(ingredients) || ingredients.length === 0
+        || !ingredients.every((item) => typeof item === 'string' && item.trim())) {
+        return null;
+    }
+    return ingredients.map((item) => item.trim());
 }
 
 export function parseModelReply(text, questions, cookingSteps = []) {
@@ -35,6 +44,7 @@ export function parseModelReply(text, questions, cookingSteps = []) {
     const slots = {};
     if (data.slots && typeof data.slots === 'object') {
         for (const [name, value] of Object.entries(data.slots)) {
+            if (name === 'dish' && typeof value !== 'string') continue;
             if ((questions.includes(name) || name === 'dish') && value != null && String(value).trim()) {
                 slots[name] = String(value).trim();
             }
@@ -42,7 +52,10 @@ export function parseModelReply(text, questions, cookingSteps = []) {
     }
 
     const result = { understood: data.intent !== 'unknown', intent: data.intent, slots, reply: data.reply.trim() };
-    if (slots.dish) result.steps = readSteps(data.steps, cookingSteps);
+    if (slots.dish) {
+        result.steps = readSteps(data.steps, cookingSteps);
+        result.ingredients = readIngredients(data.ingredients);
+    }
     return result;
 }
 

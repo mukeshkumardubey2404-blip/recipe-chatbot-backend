@@ -11,7 +11,7 @@ export class SessionStore {
         return id;
     }
 
-    addMessage(id, sender, text){
+    addMessage(id, sender, text, metadata = {}){
         const messages = this.sessions.get(id);
         if(!messages){
             throw new Error('Unknown session');
@@ -20,7 +20,9 @@ export class SessionStore {
         const message = {
             sender,
             text,
-            timestamp: new Date().toISOString()
+            timestamp: new Date().toISOString(),
+            ...(sender === 'bot' && metadata.recipe ? { recipe: metadata.recipe } : {}),
+            ...(sender === 'bot' && metadata.notice ? { notice: metadata.notice } : {}),
         };
 
         messages.push(message);

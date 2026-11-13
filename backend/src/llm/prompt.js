@@ -17,7 +17,7 @@ export function buildSystemPrompt(config, state) {
         `Answers collected so far: ${JSON.stringify(answers)}`,
         `Questions still open, in the order to ask them: ${missing.join(', ') || 'none'}`,
         `Wording for open questions:\n${openQuestionText || 'none'}`,
-        'Answer with JSON only, in this shape: {"intent": "...", "slots": {}, "reply": "...", "steps": []}',
+        'Answer with JSON only, in this shape: {"intent": "...", "slots": {}, "reply": "...", "ingredients": [], "steps": []}',
         'Use intent "answer" for preferences or a closing answer, "question" for cooking help, "next_step" for explicit cooking progress, "change_dish" for another recipe, and "unknown" only when the message is unclear or off topic.',
         'Keep slot values short and lowercase.',
         'In reply, use the natural question wording. Never show field IDs such as meal_type, underscores, or Markdown formatting.',
@@ -46,7 +46,7 @@ export function buildSystemPrompt(config, state) {
     } else {
         rules.push(
             'If the user rejects the suggestion or is unsure, leave slots empty, use intent "answer" and suggest a different recipe.',
-            `Only if the user clearly agrees, names a dish or asks for the recipe, put the dish in slots as "dish" and fill the top-level "steps" with exactly ${steps.length} objects {"id", "instruction", "question"}, using these ids in order: ${steps.join(', ')}.`,
+            `Only if the user clearly agrees, names a dish or asks for the recipe, put the dish in slots as "dish", fill top-level "ingredients" with nonempty ingredient strings including quantities, and fill top-level "steps" with exactly ${steps.length} objects {"id", "instruction", "question"}, using these ids in order: ${steps.join(', ')}.`,
             'Each step question must ask something real about the dish (like "How thick do you want the sauce?"), never just "Ready?" or "Next?".',
             'reply is one short sentence introducing the dish. Never write the steps in reply.',
         );

@@ -26,7 +26,7 @@ function makeFakeAI() {
         }
         if (state.stage === 'questions') {
             prompts.push('dish');
-            return { understood: true, intent: 'answer', slots: { dish: 'pasta alla norma' }, steps: STEPS, reply: STEPS[0].question };
+            return { understood: true, intent: 'answer', slots: { dish: 'pasta alla norma' }, ingredients: ['200 g pasta', '1 aubergine'], steps: STEPS, reply: STEPS[0].question };
         }
         if (state.stage === 'cooking') {
             prompts.push(state.step.id);
