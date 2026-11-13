@@ -33,7 +33,7 @@ function makeFakeAI() {
             const index = STEPS.findIndex((s) => s.id === state.step.id);
             const next = STEPS[index + 1];
             const reply = next ? next.question : 'Would you like a dessert or another recipe?';
-            return { understood: true, intent: 'answer', slots: {}, reply };
+            return { understood: true, intent: 'next_step', slots: {}, reply };
         }
         prompts.push(state.stage);
         return { understood: true, intent: 'answer', slots: {}, reply: 'Enjoy your meal, see you next time!' };
@@ -58,7 +58,8 @@ function waitFor(socket, count) {
 
 test('a full recipe conversation: preferences, dish choice, cooking and closing', async () => {
     const ai = makeFakeAI();
-    const server = createServer({ questions: config.questions, greeting: config.greeting, detectIntent: ai.detectIntent });
+    const closingPrompt = config.questionText[config.closingQuestion];
+    const server = createServer({ questions: config.questions, greeting: config.greeting, detectIntent: ai.detectIntent, closingPrompt });
     await new Promise((resolve) => server.listen(0, resolve));
     const socket = new WebSocket(`ws://localhost:${server.address().port}/ws`);
 
@@ -69,10 +70,18 @@ test('a full recipe conversation: preferences, dish choice, cooking and closing'
     const turns = config.questions.length + 1 + STEPS.length + 1;
     for (let i = 1; i <= turns; i++) {
         const answer = waitFor(socket, 1);
-        socket.send(JSON.stringify({ type: 'user_message', payload: { text: `answer ${i}` } }));
+        const cookingStart = config.questions.length + 1;
+        const text = i <= config.questions.length ? `answer ${i}`
+            : i === cookingStart ? 'pasta alla norma please'
+                : i <= cookingStart + STEPS.length ? `I finished step ${i - cookingStart}`
+                    : 'a dessert please';
+        socket.send(JSON.stringify({ type: 'user_message', payload: { text } }));
         const [reply] = await answer;
         assert.equal(reply.type, 'bot_message');
         botPrompts.push(reply.payload.text);
+        if (i === cookingStart + STEPS.length) {
+            assert.equal(reply.payload.text, `Recipe complete! ${closingPrompt}`);
+        }
     }
 
     // at least 21 meaningful turns

@@ -22,6 +22,7 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
     const detectIntent = options.detectIntent || aiNotConnected;
     const fallback = { ...DEFAULT_FALLBACK, ...(options.fallback || {}) };
     const greeting = options.greeting;
+    const closingPrompt = options.closingPrompt;
 
     const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
 
@@ -79,7 +80,7 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
                 busy = true;
                 let turn;
                 try {
-                    turn = await handleTurn(conversation, text, detectWithHistory);
+                    turn = await handleTurn(conversation, text, detectWithHistory, closingPrompt);
                 } catch (err) {
                     console.error('detectIntent failed:', err.message);
                     turn = { reply: fallback.unknownReply, understood: false, complete: false };

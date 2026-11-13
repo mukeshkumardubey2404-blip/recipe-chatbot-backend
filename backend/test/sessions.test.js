@@ -23,7 +23,7 @@ function makeFakeAI() {
             return { understood: true, intent: 'answer', slots: { dish }, steps, reply: steps[0].question };
         }
         if (state.stage === 'cooking') {
-            return { understood: true, intent: 'answer', slots: {}, reply: `${state.answers.cuisine}: ${state.step.id} done` };
+            return { understood: true, intent: 'next_step', slots: {}, reply: `${state.answers.cuisine}: ${state.step.id} done` };
         }
         return { understood: true, intent: 'answer', slots: {}, reply: 'Enjoy your meal!' };
     }
