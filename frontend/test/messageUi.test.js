@@ -11,6 +11,7 @@ const timestamp = '2026-11-06T10:00:00.000Z';
 let vite;
 let MessageBubble;
 let MessageList;
+let ChatLayout;
 
 before(async () => {
   vite = await createServer({
@@ -21,6 +22,7 @@ before(async () => {
   });
   ({ default: MessageBubble } = await vite.ssrLoadModule('/src/components/MessageBubble.jsx'));
   ({ default: MessageList } = await vite.ssrLoadModule('/src/components/MessageList.jsx'));
+  ({ default: ChatLayout } = await vite.ssrLoadModule('/src/components/ChatLayout.jsx'));
 });
 
 after(async () => {
@@ -81,4 +83,25 @@ test('the empty state is replaced by the thinking indicator only when needed', (
   assert.doesNotMatch(empty, /Thinking\.\.\./);
   assert.match(thinking, /Thinking\.\.\./);
   assert.doesNotMatch(thinking, /Conversation is empty/);
+});
+
+test('Reset is a separate control and shows when a reset is pending', () => {
+  const props = {
+    messages: [], connectionStatus: 'connected', error: null,
+    onSend: () => {}, onReset: () => {}, disabled: false,
+    resetDisabled: false, isResetting: false, isThinking: false,
+  };
+  const ready = renderToStaticMarkup(React.createElement(ChatLayout, props));
+  assert.match(ready, /type="button"[^>]*>Reset chat<\/button>/);
+  assert.match(ready, /type="submit"[^>]*>Send<\/button>/);
+
+  const waiting = renderToStaticMarkup(React.createElement(ChatLayout, {
+    ...props, resetDisabled: true, isResetting: true,
+  }));
+  assert.match(waiting, /type="button"[^>]*disabled=""[^>]*>Resetting\.\.\.<\/button>/);
+
+  const noHandler = renderToStaticMarkup(React.createElement(ChatLayout, {
+    ...props, onReset: undefined,
+  }));
+  assert.match(noHandler, /type="button"[^>]*disabled=""[^>]*>Reset chat<\/button>/);
 });

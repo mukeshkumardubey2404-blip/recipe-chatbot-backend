@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 /**
  * @typedef {object} MessageComposerProps
- * @property {(text: string) => void} onSend
+ * @property {(text: string) => boolean | void} onSend
  * @property {boolean} [disabled]
  */
 
@@ -21,8 +21,8 @@ export default function MessageComposer({ onSend, disabled = false }) {
       return;
     }
 
-    onSend(text);
-    setDraft('');
+    const sent = onSend(text);
+    if (sent !== false) setDraft('');
   }
 
   return (
