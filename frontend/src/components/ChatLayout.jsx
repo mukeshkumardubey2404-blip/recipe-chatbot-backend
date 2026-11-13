@@ -1,10 +1,19 @@
+import { useRef } from 'react';
 import ChatHeader from './ChatHeader';
 import MessageList from './MessageList';
 import MessageComposer from './MessageComposer';
 import ErrorNotice from './ErrorNotice';
 import FallbackNotice from './FallbackNotice';
 
-const ChatLayout = ({ messages, connectionStatus, error, onSend, disabled, isThinking = false, onRetry, onClarify, onRestart, showFallback = false }) => {
+const ChatLayout = ({ messages, connectionStatus, error, errorType = 'generic', onSend, disabled, isThinking = false, onRetry, onClarify, onRestart, showFallback = false, fallbackMessage, fallbackKind = 'clarification' }) => {
+    const composerRef = useRef(null);
+    const canRetry = connectionStatus === 'disconnected' || connectionStatus === 'error';
+
+    const clarify = () => {
+        onClarify?.();
+        composerRef.current?.focus();
+    };
+
     return (
         <div className="container d-flex justify-content-center p-0 p-sm-3">
             <div className="chat-container">
@@ -21,13 +30,20 @@ const ChatLayout = ({ messages, connectionStatus, error, onSend, disabled, isThi
                     </p>
                     {error && (
                         <ErrorNotice
-                            type={connectionStatus === 'disconnected' ? 'disconnected' : 'generic'}
+                            type={canRetry ? 'disconnected' : errorType}
                             message={error}
-                            onRetry={onRetry}
+                            onRetry={canRetry ? onRetry : undefined}
                         />
                     )}
-                    {showFallback && <FallbackNotice onClarify={onClarify} onRestart={onRestart} />}
-                    <MessageComposer onSend={onSend} disabled={disabled} />
+                    {showFallback && (
+                        <FallbackNotice
+                            message={fallbackMessage ?? undefined}
+                            kind={fallbackKind}
+                            onClarify={fallbackKind === 'clarification' ? clarify : undefined}
+                            onRestart={fallbackKind === 'clarification' ? onRestart : undefined}
+                        />
+                    )}
+                    <MessageComposer onSend={onSend} disabled={disabled} inputRef={composerRef} />
                 </div>
                 </div>
             </div>

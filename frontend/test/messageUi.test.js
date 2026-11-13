@@ -90,6 +90,7 @@ test('the chat layout keeps Export and shows the actual connection error', () =>
     messages: [{ sender: 'user', text: 'Pasta', timestamp }],
     connectionStatus: 'disconnected',
     error: 'Chat connection closed',
+    onRetry: () => {},
     onSend: () => {},
     disabled: true,
   }));
@@ -98,7 +99,52 @@ test('the chat layout keeps Export and shows the actual connection error', () =>
   assert.match(html, /role="alert"/);
   assert.match(html, /Disconnected/);
   assert.match(html, /Chat connection closed/);
+  assert.match(html, /Retry/);
   assert.doesNotMatch(html, /Provider Error/);
+});
+
+test('fallback and provider error use event-driven text and available actions', () => {
+  const html = renderToStaticMarkup(React.createElement(ChatLayout, {
+    messages: [{ sender: 'bot', text: 'Please clarify the cuisine', timestamp }],
+    connectionStatus: 'connected',
+    error: 'The recipe provider is unavailable',
+    errorType: 'provider',
+    fallbackMessage: 'Please clarify the cuisine',
+    fallbackKind: 'clarification',
+    showFallback: true,
+    onClarify: () => {},
+    onRestart: () => {},
+    onRetry: () => {},
+    onSend: () => {},
+    disabled: false,
+  }));
+
+  assert.match(html, /Provider Error/);
+  assert.match(html, /The recipe provider is unavailable/);
+  assert.match(html, /Please clarify the cuisine/);
+  assert.match(html, /Needs Clarification/);
+  assert.match(html, /Clarify Prompt/);
+  assert.match(html, /Restart Conversation/);
+  assert.doesNotMatch(html, />Retry</);
+});
+
+test('a restart notice reports completion without asking to clarify or restart again', () => {
+  const html = renderToStaticMarkup(React.createElement(ChatLayout, {
+    messages: [{ sender: 'bot', text: "Let's start over", timestamp, notice: 'restart' }],
+    connectionStatus: 'connected',
+    fallbackMessage: "Let's start over",
+    fallbackKind: 'restart',
+    showFallback: true,
+    onClarify: () => {},
+    onRestart: () => {},
+    onSend: () => {},
+    disabled: false,
+  }));
+
+  assert.match(html, /aria-label="Restart notice"/);
+  assert.match(html, /Conversation Restarted/);
+  assert.match(html, /Let&#x27;s start over/);
+  assert.doesNotMatch(html, /Needs Clarification|Clarify Prompt|Restart Conversation/);
 });
 
 test('recipe data reaches the summary without losing the bot label or timestamp', () => {
@@ -117,6 +163,7 @@ test('recipe data reaches the summary without losing the bot label or timestamp'
   }));
 
   assert.match(html, /Recipe Bot/);
+  assert.match(html, /Recipe ready/);
   assert.match(html, /Tomato pasta/);
   assert.match(html, /Ingredients/);
   assert.ok(html.indexOf('Boil water') < html.indexOf('Cook the pasta'));

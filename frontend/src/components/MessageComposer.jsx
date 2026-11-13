@@ -6,10 +6,11 @@ import { useState } from 'react';
  * @typedef {object} MessageComposerProps
  * @property {(text: string) => void} onSend
  * @property {boolean} [disabled]
+ * @property {import('react').RefObject<HTMLInputElement | null>} [inputRef]
  */
 
 /** @param {MessageComposerProps} props */
-export default function MessageComposer({ onSend, disabled = false }) {
+export default function MessageComposer({ onSend, disabled = false, inputRef }) {
   const [draft, setDraft] = useState('');
 
   /** @param {import('react').FormEvent<HTMLFormElement>} event */
@@ -31,6 +32,7 @@ export default function MessageComposer({ onSend, disabled = false }) {
         Message
       </label>
       <input
+        ref={inputRef}
         id="chat-message"
         name="message"
         type="text"
