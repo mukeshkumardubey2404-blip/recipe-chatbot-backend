@@ -73,3 +73,26 @@ test('chat export downloads only the required fields, including Unicode and mult
   ]);
   assert.deepEqual(await captureDownload([]), []);
 });
+
+test('chat export keeps order and timestamps but drops recipe and notice data', async () => {
+  const history = await captureDownload([
+    { sender: 'user', text: 'Something vegan', timestamp: '2026-11-14T10:00:00.000Z' },
+    {
+      sender: 'bot',
+      text: 'Try lentil curry',
+      timestamp: '2026-11-14T10:00:02.000Z',
+      recipe: { title: 'Lentil curry', ingredients: ['lentils'], steps: ['Cook.'] },
+    },
+    { sender: 'bot', text: "Let's start over.", timestamp: '2026-11-14T10:00:03.000Z', notice: 'restart' },
+    { sender: 'user', text: 'Line one\nLine two', timestamp: '2026-11-14T10:00:04.000Z' },
+  ]);
+
+  assert.deepEqual(history.map((m) => Object.keys(m)), Array(4).fill(['sender', 'text', 'timestamp']));
+  assert.deepEqual(history.map((m) => m.timestamp), [
+    '2026-11-14T10:00:00.000Z',
+    '2026-11-14T10:00:02.000Z',
+    '2026-11-14T10:00:03.000Z',
+    '2026-11-14T10:00:04.000Z',
+  ]);
+  assert.equal(history[3].text, 'Line one\nLine two');
+});
