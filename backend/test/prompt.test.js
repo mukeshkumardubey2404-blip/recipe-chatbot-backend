@@ -105,5 +105,6 @@ test('asks for the steps list when a dish is picked', () => {
     const prompt = buildSystemPrompt(config, { answers: {}, missing: [] });
     assert.match(prompt, /exactly 2 objects/);
     assert.match(prompt, /prep, sauce/);
+    assert.match(prompt, /ingredients.*nonempty ingredient strings including quantities/i);
     assert.match(prompt, /never just "Ready\?"/);
 });

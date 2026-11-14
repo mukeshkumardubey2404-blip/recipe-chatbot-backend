@@ -12,7 +12,7 @@ function send(socket, type, payload) {
 }
 
 async function aiNotConnected() {
-    return { understood: false, slots: {}, reply: 'The AI is not connected yet.' };
+    return { understood: false, slots: {}, reply: 'The AI is not connected yet.', aiError: true };
 }
 
 const DEFAULT_FALLBACK = {
@@ -107,7 +107,7 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
                     turn = await handleTurn(conversation, text, detectWithHistory, closingPrompt);
                 } catch (err) {
                     console.error('detectIntent failed:', err.message);
-                    turn = { reply: fallback.unknownReply, understood: false, complete: false };
+                    turn = { reply: fallback.unknownReply, understood: false, complete: false, aiError: true };
                 }
                 busy = false;
 
@@ -123,12 +123,15 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
                     noProgress = 0;
                     conversation.reset();
                     sessions.reset(sessionId);
-                    const restart = sessions.addMessage(sessionId, 'bot', fallback.restartMessage);
+                    const restart = sessions.addMessage(sessionId, 'bot', fallback.restartMessage, { notice: 'restart' });
                     send(socket, 'bot_message', restart);
                     return;
                 }
 
-                const reply = sessions.addMessage(sessionId, 'bot', turn.reply || fallback.unknownReply);
+                const metadata = turn.recipe
+                    ? { recipe: turn.recipe }
+                    : !turn.understood && !turn.aiError ? { notice: 'clarification' } : {};
+                const reply = sessions.addMessage(sessionId, 'bot', turn.reply || fallback.unknownReply, metadata);
                 send(socket, 'bot_message', reply);
             }
 
