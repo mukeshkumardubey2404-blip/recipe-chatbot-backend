@@ -21,12 +21,15 @@ export const CHAT_SESSION_ACTION = Object.freeze({
 /**
  * @typedef {'user' | 'bot'} MessageSender
  * @typedef {'disconnected' | 'connecting' | 'connected' | 'error'} ConnectionStatus
+ * @typedef {{ title: string, ingredients: string[], steps: string[], prepTime?: string, cookTime?: string }} RecipeData
  *
  * @typedef {object} ChatMessage
  * @property {string} [id]
  * @property {MessageSender} sender
  * @property {string} text
  * @property {string} timestamp ISO 8601 timestamp
+ * @property {RecipeData} [recipe]
+ * @property {'clarification' | 'restart'} [notice]
  *
  * @typedef {object} ChatSessionState
  * @property {ChatMessage[]} messages

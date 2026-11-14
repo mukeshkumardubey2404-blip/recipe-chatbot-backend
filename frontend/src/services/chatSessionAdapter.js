@@ -3,12 +3,13 @@
 const MAX_MESSAGE_LENGTH = 500;
 
 /**
- * @typedef {{ id?: string, sender: 'bot', text: string, timestamp: string }} BotMessage
+ * @typedef {{ title: string, ingredients: string[], steps: string[], prepTime?: string, cookTime?: string }} RecipeData
+ * @typedef {{ id?: string, sender: 'bot', text: string, timestamp: string, recipe?: RecipeData, notice?: 'clarification' | 'restart' }} BotMessage
  * @typedef {
  *   | { type: 'hello', sessionId: string }
  *   | { type: 'bot_message', message: BotMessage }
  *   | { type: 'reset_done' }
- *   | { type: 'error', message: string }
+ *   | { type: 'error', message: string, code?: string }
  * } ServerEvent
  */
 
@@ -18,6 +19,47 @@ const MAX_MESSAGE_LENGTH = 500;
  */
 function isRecord(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * @param {unknown} value
+ * @returns {value is string}
+ */
+function isNonEmptyString(value) {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+/**
+ * @param {unknown} value
+ * @returns {value is string[]}
+ */
+function isNonEmptyStringList(value) {
+  return Array.isArray(value) && value.length > 0 && value.every(isNonEmptyString);
+}
+
+/**
+ * @param {unknown} value
+ * @returns {RecipeData}
+ */
+function parseRecipe(value) {
+  if (!isRecord(value)
+    || !isNonEmptyString(value.title)
+    || !isNonEmptyStringList(value.ingredients)
+    || !isNonEmptyStringList(value.steps)
+    || (value.prepTime !== undefined && !isNonEmptyString(value.prepTime))
+    || (value.cookTime !== undefined && !isNonEmptyString(value.cookTime))) {
+    throw new Error('Server sent an invalid recipe');
+  }
+
+  /** @type {RecipeData} */
+  const recipe = {
+    title: value.title,
+    ingredients: value.ingredients,
+    steps: value.steps,
+  };
+  if (typeof value.prepTime === 'string') recipe.prepTime = value.prepTime;
+  if (typeof value.cookTime === 'string') recipe.cookTime = value.cookTime;
+  return recipe;
 }
 
 /**
@@ -78,19 +120,32 @@ export function parseServerMessage(raw) {
       if (typeof payload.id === 'string') {
         message.id = payload.id;
       }
+      if (payload.recipe !== undefined) {
+        message.recipe = parseRecipe(payload.recipe);
+      }
+      if (payload.notice !== undefined) {
+        if (payload.notice !== 'clarification' && payload.notice !== 'restart') {
+          throw new Error('Server sent an invalid notice');
+        }
+        message.notice = payload.notice;
+      }
       return { type: 'bot_message', message };
     }
 
     case 'reset_done':
       return { type: 'reset_done' };
 
-    case 'error':
-      return {
+    case 'error': {
+      /** @type {{ type: 'error', message: string, code?: string }} */
+      const error = {
         type: 'error',
         message: typeof payload.message === 'string' && payload.message
           ? payload.message
           : `Server error: ${typeof payload.code === 'string' ? payload.code : 'unknown'}`,
       };
+      if (typeof payload.code === 'string') error.code = payload.code;
+      return error;
+    }
 
     default:
       throw new Error('Server sent an unsupported event');
