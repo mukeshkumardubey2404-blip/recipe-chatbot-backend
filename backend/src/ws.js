@@ -2,6 +2,10 @@ import { WebSocketServer } from 'ws';
 import { parseClientEvent } from './protocol/validate.js';
 import { Conversation } from './engine/conversation.js';
 import { handleTurn } from './engine/dialogue.js';
+import { isAllowedOrigin, createRateLimiter } from './limits.js';
+
+// at most 100 open chats, and 20 messages per minute per chat
+const DEFAULT_LIMITS = { maxSessions: 100, maxMessages: 20, windowMs: 60000 };
 
 function send(socket, type, payload) {
     socket.send(JSON.stringify({ type, payload, timestamp: new Date().toISOString() }));
@@ -23,10 +27,23 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
     const fallback = { ...DEFAULT_FALLBACK, ...(options.fallback || {}) };
     const greeting = options.greeting;
     const closingPrompt = options.closingPrompt;
+    const limits = { ...DEFAULT_LIMITS, ...(options.limits || {}) };
 
     const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
 
-    wss.on('connection', (socket) => {
+    wss.on('connection', (socket, req) => {
+        // block browsers from other websites
+        if (!isAllowedOrigin(req.headers.origin, req.headers.host)) {
+            socket.close(1008, 'origin not allowed');
+            return;
+        }
+        // too many chats open at once (wss.clients already counts this one)
+        if (wss.clients.size > limits.maxSessions) {
+            socket.close(1013, 'server busy');
+            return;
+        }
+        const allowMessage = createRateLimiter(limits.maxMessages, limits.windowMs);
+
         const sessionId = sessions.create();
         const conversation = new Conversation(questions);
         let failures = 0;
@@ -46,6 +63,11 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
         sendGreeting();
 
         socket.on('message', async (raw) => {
+            if (!allowMessage()) {
+                send(socket, 'error', { code: 'rate_limited' });
+                return;
+            }
+
             const result = parseClientEvent(raw.toString());
 
             if (!result.ok) {

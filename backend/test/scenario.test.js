@@ -59,7 +59,7 @@ function waitFor(socket, count) {
 test('a full recipe conversation: preferences, dish choice, cooking and closing', async () => {
     const ai = makeFakeAI();
     const closingPrompt = config.questionText[config.closingQuestion];
-    const server = createServer({ questions: config.questions, greeting: config.greeting, detectIntent: ai.detectIntent, closingPrompt });
+    const server = createServer({ questions: config.questions, greeting: config.greeting, detectIntent: ai.detectIntent, closingPrompt, limits: {maxMessages:1000} });
     await new Promise((resolve) => server.listen(0, resolve));
     const socket = new WebSocket(`ws://localhost:${server.address().port}/ws`);
 
