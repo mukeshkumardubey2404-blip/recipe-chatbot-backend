@@ -109,3 +109,92 @@ test('reconnecting after disconnect ignores late events from the old socket', ()
   newSocket.emit('close', { code: 1000 });
   assert.deepEqual(received, [['close', { code: 1000 }]]);
 });
+
+
+function fakeTimers() {
+  const timers = [];
+  return {
+    timers,
+    setTimer: (fn, delay) => timers.push({ fn, delay }) - 1,
+    clearTimer: (id) => { if (timers[id]) timers[id].fn = null; },
+    runNext: () => timers.find((t) => t.fn)?.fn(),
+  };
+}
+
+test('an unexpected close reconnects with growing delays', () => {
+  const t = fakeTimers();
+  const sockets = [];
+  const retries = [];
+  class TrackedSocket extends FakeWebSocket {
+    constructor(url) { super(url); sockets.push(this); }
+  }
+  const client = createSocketClient({
+    url: 'ws://example.com/ws',
+    WebSocketImpl: TrackedSocket,
+    retryDelays: [100, 200],
+    setTimer: t.setTimer,
+    clearTimer: t.clearTimer,
+    onReconnecting: (attempt, delay) => retries.push([attempt, delay]),
+  });
+
+  client.connect();
+  sockets[0].emit('close', { code: 1006 });
+  t.timers[0].fn();
+  sockets[1].emit('close', { code: 1006 });
+  t.timers[1].fn();
+  sockets[2].emit('close', { code: 1006 });
+
+  assert.equal(sockets.length, 3);
+  assert.deepEqual(retries, [[1, 100], [2, 200]]);
+  assert.equal(t.timers.length, 2);
+});
+
+test('a successful reconnect resets the retry delays', () => {
+  const t = fakeTimers();
+  const sockets = [];
+  const retries = [];
+  class TrackedSocket extends FakeWebSocket {
+    constructor(url) { super(url); sockets.push(this); }
+  }
+  const client = createSocketClient({
+    url: 'ws://example.com/ws',
+    WebSocketImpl: TrackedSocket,
+    retryDelays: [100, 200],
+    setTimer: t.setTimer,
+    clearTimer: t.clearTimer,
+    onReconnecting: (attempt, delay) => retries.push([attempt, delay]),
+  });
+
+  client.connect();
+  sockets[0].emit('close', { code: 1006 });
+  t.runNext();
+  sockets[1].emit('open', {});
+  sockets[1].emit('close', { code: 1006 });
+
+  assert.deepEqual(retries, [[1, 100], [1, 100]]);
+});
+
+test('normal closes, blocked origins and disconnect do not reconnect', () => {
+  const t = fakeTimers();
+  const sockets = [];
+  class TrackedSocket extends FakeWebSocket {
+    constructor(url) { super(url); sockets.push(this); }
+  }
+  const client = createSocketClient({
+    url: 'ws://example.com/ws',
+    WebSocketImpl: TrackedSocket,
+    setTimer: t.setTimer,
+    clearTimer: t.clearTimer,
+  });
+
+  client.connect();
+  sockets[0].emit('close', { code: 1000 });
+  client.connect();
+  sockets[1].emit('close', { code: 1008 });
+  client.connect();
+  sockets[2].emit('close', { code: 1006 });
+  client.disconnect();
+  t.timers.forEach((timer) => timer.fn?.());
+
+  assert.equal(sockets.length, 3);
+});
