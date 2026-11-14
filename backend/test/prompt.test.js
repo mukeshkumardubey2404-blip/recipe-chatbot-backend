@@ -108,3 +108,19 @@ test('asks for the steps list when a dish is picked', () => {
     assert.match(prompt, /ingredients.*nonempty ingredient strings including quantities/i);
     assert.match(prompt, /never just "Ready\?"/);
 });
+
+test('diet, allergies and dislikes are hard rules, also in question options', () => {
+    const prompt = buildSystemPrompt(CONFIG, { answers: { diet: 'vegetarian' }, missing: ['main_protein'] });
+    assert.match(prompt, /Diet, allergies and disliked ingredients are hard rules/);
+    assert.match(prompt, /not even as an example option in a question/);
+});
+
+test('implied answers are stored and answered questions are not asked again', () => {
+    const prompt = buildSystemPrompt(CONFIG, { answers: { cooking_method: 'bake' }, missing: ['equipment'] });
+    assert.match(prompt, /clearly implies \(for example "bake" means they have an oven\)/);
+    assert.match(prompt, /Never ask again about anything already listed/);
+});
+
+test('recipes use metric units and Celsius', () => {
+    assert.match(buildSystemPrompt(CONFIG, {}), /metric units and degrees Celsius/);
+});

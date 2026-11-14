@@ -19,6 +19,8 @@ export function buildSystemPrompt(config, state) {
         `Wording for open questions:\n${openQuestionText || 'none'}`,
         'Answer with JSON only, in this shape: {"intent": "...", "slots": {}, "reply": "...", "ingredients": [], "steps": []}',
         'Use intent "answer" for preferences or a closing answer, "question" for cooking help, "next_step" for explicit cooking progress, "change_dish" for another recipe, and "unknown" only when the message is unclear or off topic.',
+        'Diet, allergies and disliked ingredients are hard rules: never suggest or mention anything that breaks them, not even as an example option in a question (for a vegetarian, never offer meat or fish).',
+        'Use metric units and degrees Celsius.',
         'Keep slot values short and lowercase.',
         'In reply, use the natural question wording. Never show field IDs such as meal_type, underscores, or Markdown formatting.',
     ];
@@ -39,7 +41,8 @@ export function buildSystemPrompt(config, state) {
     } else if (current) {
         rules.push(
             `The current question is "${current}"${textOf(current)}`,
-            `Store the user's answer to "${current}" in slots. Also store any other listed preferences or constraints they explicitly provide in the same message. Do not invent missing answers. If they don't know or don't mind, save "any" for that question.`,
+            `Store the user's answer to "${current}" in slots. Also store any other listed preferences or constraints they explicitly provide in the same message. Also store answers their message clearly implies (for example "bake" means they have an oven). Do not invent missing answers. If they don't know or don't mind, save "any" for that question.`,
+            'Never ask again about anything already listed in the answers collected so far.',
             'reply briefly acknowledges the answers and asks the next question that remains unanswered after these slots. If none remain, suggest one matching recipe and ask if they want it.',
             `If the intent is "unknown", leave slots empty and ask about "${current}" again.`,
         );
