@@ -55,18 +55,21 @@ export async function handleTurn(conversation, userText, detectIntent, closingPr
     }
 
     let recipe;
+    const isLastStep = conversation.stage === 'cooking' && conversation.stepIndex === conversation.steps.length - 1;
+
     if (result.intent === 'change_dish' && ['cooking', 'closing', 'done'].includes(conversation.stage)) {
         conversation.changeDish();
     } else if (selectingDish) {
         const title = result.slots.dish.trim();
         conversation.setDishOptions([title]);
         conversation.chooseDish(0, result.steps);
-        recipe = {
+         recipe = {
             title,
             ingredients: result.ingredients.map((item) => item.trim()),
             steps: result.steps.map((step) => step.instruction.trim()),
         };
-    } else if (conversation.stage === 'cooking' && result.intent === 'next_step' && !HOLD_STEP_REQUEST.test(userText)) {
+    } else if (conversation.stage === 'cooking' && !HOLD_STEP_REQUEST.test(userText)
+        && (result.intent === 'next_step' || (result.intent === 'answer' && isLastStep))) {
         conversation.nextStep();
     } else if (conversation.stage === 'closing' && result.intent === 'answer') {
         conversation.finish();
@@ -89,10 +92,12 @@ export async function handleTurn(conversation, userText, detectIntent, closingPr
     const step = progressed && conversation.currentStep();
     const prompt = typeof closingPrompt === 'string' && closingPrompt.trim()
         ? closingPrompt.trim() : DEFAULT_CLOSING_PROMPT;
+    // keep only the AI's text before any "Step N/M" it wrote itself
+    const ack = result.reply.split(/Step \d+\s*\/\s*\d+/i)[0].trim();
     const reply = stageBefore === 'cooking' && conversation.stage === 'closing'
         ? `Recipe complete! ${prompt}`
         : step
-            ? `${result.reply} Step ${conversation.stepIndex + 1}/${conversation.steps.length}: ${step.instruction} ${step.question}`
+            ? `${ack} Step ${conversation.stepIndex + 1}/${conversation.steps.length}: ${step.instruction} ${step.question}`
             : result.reply;
 
     return {

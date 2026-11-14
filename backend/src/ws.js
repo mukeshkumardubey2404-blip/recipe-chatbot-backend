@@ -2,6 +2,10 @@ import { WebSocketServer } from 'ws';
 import { parseClientEvent } from './protocol/validate.js';
 import { Conversation } from './engine/conversation.js';
 import { handleTurn } from './engine/dialogue.js';
+import { isAllowedOrigin, createRateLimiter } from './limits.js';
+
+// at most 100 open chats, and 20 messages per minute per chat
+const DEFAULT_LIMITS = { maxSessions: 100, maxMessages: 20, windowMs: 60000 };
 
 function send(socket, type, payload) {
     socket.send(JSON.stringify({ type, payload, timestamp: new Date().toISOString() }));
@@ -14,6 +18,7 @@ async function aiNotConnected() {
 const DEFAULT_FALLBACK = {
     unknownReply: "Sorry, I didn't get that. Could you rephrase it?",
     maxFailures: 3,
+    maxNoProgress: 5,
     restartMessage: "Let's start over.",
 };
 
@@ -23,13 +28,27 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
     const fallback = { ...DEFAULT_FALLBACK, ...(options.fallback || {}) };
     const greeting = options.greeting;
     const closingPrompt = options.closingPrompt;
+    const limits = { ...DEFAULT_LIMITS, ...(options.limits || {}) };
 
     const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
 
-    wss.on('connection', (socket) => {
+    wss.on('connection', (socket, req) => {
+        // block browsers from other websites
+        if (!isAllowedOrigin(req.headers.origin, req.headers.host)) {
+            socket.close(1008, 'origin not allowed');
+            return;
+        }
+        // too many chats open at once (wss.clients already counts this one)
+        if (wss.clients.size > limits.maxSessions) {
+            socket.close(1013, 'server busy');
+            return;
+        }
+        const allowMessage = createRateLimiter(limits.maxMessages, limits.windowMs);
+
         const sessionId = sessions.create();
         const conversation = new Conversation(questions);
         let failures = 0;
+        let noProgress = 0;
         const seenIds = new Set();   // message ids we already handled
         let busy = false;            // true while we wait for the AI
 
@@ -46,6 +65,11 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
         sendGreeting();
 
         socket.on('message', async (raw) => {
+            if (!allowMessage()) {
+                send(socket, 'error', { code: 'rate_limited' });
+                return;
+            }
+
             const result = parseClientEvent(raw.toString());
 
             if (!result.ok) {
@@ -87,11 +111,16 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
                 }
                 busy = false;
 
-                failures = turn.understood ? 0 : failures + 1;
+                if (socket.readyState !== socket.OPEN) return; // page was closed while the AI was answering
 
-                if (failures >= fallback.maxFailures) {
-                    //too many failed turns, start over
+                failures = turn.understood ? 0 : failures + 1;
+                const stuck = !turn.understood || (turn.stage === 'questions' && !turn.complete && !turn.progressed);
+                noProgress = stuck ? noProgress + 1 : 0;
+
+                if (failures >= fallback.maxFailures || noProgress >= fallback.maxNoProgress) {
+                    //too many failed or stuck turns, start over
                     failures = 0;
+                    noProgress = 0;
                     conversation.reset();
                     sessions.reset(sessionId);
                     const restart = sessions.addMessage(sessionId, 'bot', fallback.restartMessage, { notice: 'restart' });
@@ -110,6 +139,7 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
                 sessions.reset(sessionId);
                 conversation.reset();
                 failures = 0;
+                noProgress = 0;
                 send(socket, 'reset_done', {});
                 sendGreeting();
             }
