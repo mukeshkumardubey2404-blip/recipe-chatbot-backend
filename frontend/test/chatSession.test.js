@@ -52,6 +52,50 @@ test('a session can connect, send a message, and receive the current backend rep
   ]);
 });
 
+test('bot replies stay in arrival order and server errors stay out of the transcript', () => {
+  let state = chatSessionReducer(createInitialChatSessionState(), {
+    type: CHAT_SESSION_ACTION.SESSION_STARTED,
+    payload: 'session-1',
+  });
+  state = chatSessionReducer(state, {
+    type: CHAT_SESSION_ACTION.MESSAGE_ADDED,
+    payload: { sender: 'user', text: 'How do I make pasta?', timestamp: '2026-10-31T10:00:00.000Z' },
+  });
+
+  for (const [text, timestamp] of [
+    ['Boil the water.', '2026-10-31T10:00:01.000Z'],
+    ['Add the pasta.', '2026-10-31T10:00:02.000Z'],
+  ]) {
+    const reply = parseServerMessage(JSON.stringify({
+      type: 'bot_message',
+      payload: { sender: 'bot', text, timestamp },
+    }));
+    assert.equal(reply.type, 'bot_message');
+    state = chatSessionReducer(state, {
+      type: CHAT_SESSION_ACTION.MESSAGE_ADDED,
+      payload: reply.message,
+    });
+  }
+
+  const serverError = parseServerMessage(JSON.stringify({
+    type: 'error',
+    payload: { message: 'Please try again' },
+  }));
+  assert.equal(serverError.type, 'error');
+  state = chatSessionReducer(state, {
+    type: CHAT_SESSION_ACTION.ERROR_REPORTED,
+    payload: serverError.message,
+  });
+
+  assert.deepEqual(state.messages.map(({ sender, text }) => ({ sender, text })), [
+    { sender: 'user', text: 'How do I make pasta?' },
+    { sender: 'bot', text: 'Boil the water.' },
+    { sender: 'bot', text: 'Add the pasta.' },
+  ]);
+  assert.equal(state.error, 'Please try again');
+  assert.equal(state.connectionStatus, CONNECTION_STATUS.CONNECTED);
+});
+
 test('server errors preserve the session and reset clears only conversation data', () => {
   let state = chatSessionReducer(createInitialChatSessionState(), {
     type: CHAT_SESSION_ACTION.SESSION_STARTED,
@@ -72,11 +116,25 @@ test('server errors preserve the session and reset clears only conversation data
   assert.equal(state.connectionStatus, CONNECTION_STATUS.CONNECTED);
   assert.equal(state.error, 'Server error: too_long');
 
+  assert.deepEqual(JSON.parse(serializeReset()), { type: 'reset', payload: {} });
   assert.equal(parseServerMessage(JSON.stringify({ type: 'reset_done', payload: {} })).type, 'reset_done');
   state = chatSessionReducer(state, { type: CHAT_SESSION_ACTION.SESSION_RESET });
   assert.equal(state.sessionId, 'session-1');
   assert.deepEqual(state.messages, []);
   assert.equal(state.error, null);
+
+  const greeting = parseServerMessage(JSON.stringify({
+    type: 'bot_message',
+    payload: { sender: 'bot', text: 'What would you like to cook?', timestamp: '2026-10-31T10:00:01.000Z' },
+  }));
+  assert.equal(greeting.type, 'bot_message');
+  state = chatSessionReducer(state, {
+    type: CHAT_SESSION_ACTION.MESSAGE_ADDED,
+    payload: greeting.message,
+  });
+  assert.deepEqual(state.messages.map(({ sender, text }) => ({ sender, text })), [
+    { sender: 'bot', text: 'What would you like to cook?' },
+  ]);
 });
 
 test('the adapter rejects blank, oversized, and malformed messages', () => {

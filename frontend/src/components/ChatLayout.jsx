@@ -5,7 +5,7 @@ import MessageComposer from './MessageComposer';
 import ErrorNotice from './ErrorNotice';
 import FallbackNotice from './FallbackNotice';
 
-const ChatLayout = ({ messages, connectionStatus, error, errorType = 'generic', onSend, disabled, isThinking = false, onRetry, onClarify, onRestart, showFallback = false, fallbackMessage, fallbackKind = 'clarification' }) => {
+const ChatLayout = ({ messages, connectionStatus, error, errorType = 'generic', onSend, onReset, disabled, resetDisabled, isResetting = false, isThinking = false, onRetry, onClarify, onRestart, showFallback = false, fallbackMessage, fallbackKind = 'clarification' }) => {
     const composerRef = useRef(null);
     const canRetry = connectionStatus === 'disconnected' || connectionStatus === 'error';
 
@@ -18,7 +18,7 @@ const ChatLayout = ({ messages, connectionStatus, error, errorType = 'generic', 
         <div className="container d-flex justify-content-center p-0 p-sm-3">
             <div className="chat-container">
                 <div className="card shadow w-100 border-0 h-100">
-                <ChatHeader messages={messages} />
+                <ChatHeader messages={messages} onReset={onReset} resetDisabled={resetDisabled} isResetting={isResetting} />
 
                 <div className="card-body bg-white d-flex flex-column overflow-auto">
                     <MessageList messages={messages} isThinking={isThinking} />

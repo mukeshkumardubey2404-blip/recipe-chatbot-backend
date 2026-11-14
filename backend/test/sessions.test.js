@@ -20,10 +20,10 @@ function makeFakeAI() {
         if (state.stage === 'questions') {
             const dish = `${state.answers.cuisine} noodles`;
             const steps = config.cookingSteps.map((id) => ({ id, instruction: `do ${id}`, question: `${dish}: how did ${id} go?` }));
-            return { understood: true, intent: 'answer', slots: { dish }, steps, reply: steps[0].question };
+            return { understood: true, intent: 'answer', slots: { dish }, ingredients: ['200 g noodles'], steps, reply: steps[0].question };
         }
         if (state.stage === 'cooking') {
-            return { understood: true, intent: 'answer', slots: {}, reply: `${state.answers.cuisine}: ${state.step.id} done` };
+            return { understood: true, intent: 'next_step', slots: {}, reply: `${state.answers.cuisine}: ${state.step.id} done` };
         }
         return { understood: true, intent: 'answer', slots: {}, reply: 'Enjoy your meal!' };
     }

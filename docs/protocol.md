@@ -16,9 +16,18 @@ The server sets `timestamp`; the browser shows it in local time.
 | type | payload | meaning |
 | --- | --- | --- |
 | hello | { "sessionId": "..." } | sent once when the socket opens |
-| bot_message | { "id", "sender": "bot", "text", "timestamp" } | a bot reply |
+| bot_message | { "sender": "bot", "text", "timestamp", "recipe"?, "notice"? } | a bot reply with optional recipe or fallback metadata |
 | reset_done | {} | history cleared; a new greeting follows |
-| error | { "code", "message" } | bad_json, bad_shape, unknown_type, empty_text, too_long, server_error |
+| error | { "code", "message"? } | protocol and session errors; provider errors are covered by CHAT-12 |
+
+When a dish is selected, `bot_message.payload.recipe` contains `title` (a
+nonempty string), `ingredients` (nonempty string array), and `steps` (nonempty
+string array of cooking instructions). Ordinary bot replies omit `recipe`.
+
+`bot_message.payload.notice` is `clarification` when the user's answer needs
+rephrasing, or `restart` when repeated failed turns reset the conversation.
+Provider failures are not labeled as unclear user input. Ordinary replies omit
+`notice`. Clients that only display `text` can continue to do so.
 
 ## Example
 

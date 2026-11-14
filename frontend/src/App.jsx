@@ -4,8 +4,8 @@ import 'bootstrap/dist/css/bootstrap.min.css'
 
 function App () {
   const {
-    messages, connectionStatus, error, errorType, sendMessage, canSend, isThinking,
-    retryConnection, restartChat, clarifyPrompt, fallbackMessage, fallbackKind, showFallback,
+    messages, connectionStatus, error, errorType, sendMessage, canSend, canReset, isResetting, isThinking,
+    retryConnection, restartChat, clarifyPrompt, fallbackMessage, fallbackKind, showFallback
   } = useChatConnection();
 
   return(
@@ -16,7 +16,10 @@ function App () {
         error={error}
         errorType={errorType}
         onSend={sendMessage}
+        onReset={restartChat}
         disabled={!canSend}
+        resetDisabled={!canReset}
+        isResetting={isResetting}
         isThinking={isThinking}
         onRetry={retryConnection}
         onClarify={clarifyPrompt}

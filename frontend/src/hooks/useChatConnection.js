@@ -28,9 +28,12 @@ export default function useChatConnection() {
 
   /** @type {import('react').RefObject<ReturnType<typeof createSocketClient> | null>} */
   const clientRef = useRef(null);
+  const inFlightRef = useRef(false);
+  const resetPendingRef = useRef(false);
   const [pendingReplies, setPendingReplies] = useState(0);
   const [fallbackNotice, setFallbackNotice] = useState(/** @type {FallbackState | null} */ (null));
   const [errorType, setErrorType] = useState('generic');
+  const [isResetting, setIsResetting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -51,41 +54,58 @@ export default function useChatConnection() {
           const event = parseServerMessage(messageEvent.data);
           switch (event.type) {
             case 'hello':
+              inFlightRef.current = false;
+              resetPendingRef.current = false;
               setPendingReplies(0);
               setFallbackNotice(null);
+              setIsResetting(false);
               startSession(event.sessionId);
               break;
             case 'bot_message':
-              setPendingReplies((count) => Math.max(0, count - 1));
               setFallbackNotice(event.message.notice
                 ? { kind: event.message.notice, message: event.message.text }
                 : null);
               setErrorType('generic');
               setConnectionStatus(CONNECTION_STATUS.CONNECTED);
               if (event.message.notice === 'restart') resetSession();
+              if (resetPendingRef.current) break;
+              inFlightRef.current = false;
+              setPendingReplies(0);
               addMessage(event.message);
               break;
             case 'reset_done':
+              inFlightRef.current = false;
+              resetPendingRef.current = false;
               setPendingReplies(0);
               setFallbackNotice(null);
+              setIsResetting(false);
               resetSession();
               break;
             case 'error':
-              setPendingReplies((count) => Math.max(0, count - 1));
               setFallbackNotice(null);
               setErrorType(event.code === 'timeout' ? 'timeout'
                 : event.code === 'provider_error' ? 'provider' : 'generic');
+              inFlightRef.current = false;
+              resetPendingRef.current = false;
+              setPendingReplies(0);
+              setIsResetting(false);
               reportError(event.message);
               break;
           }
         } catch (messageError) {
+          inFlightRef.current = false;
+          resetPendingRef.current = false;
           setPendingReplies(0);
+          setIsResetting(false);
           reportError(errorMessage(messageError));
         }
       },
       onClose: () => {
         if (active) {
+          inFlightRef.current = false;
+          resetPendingRef.current = false;
           setPendingReplies(0);
+          setIsResetting(false);
           setFallbackNotice(null);
           setErrorType('disconnected');
           setConnectionStatus(CONNECTION_STATUS.DISCONNECTED);
@@ -97,9 +117,12 @@ export default function useChatConnection() {
       onError: () => {
         if (active) {
           hadConnectionError = true;
-          setPendingReplies(0);
           setFallbackNotice(null);
           setErrorType('disconnected');
+          inFlightRef.current = false;
+          resetPendingRef.current = false;
+          setPendingReplies(0);
+          setIsResetting(false);
           reportConnectionError('WebSocket connection failed');
         }
       },
@@ -110,36 +133,45 @@ export default function useChatConnection() {
     try {
       client.connect();
     } catch (connectionError) {
+      hadConnectionError = true;
       reportConnectionError(errorMessage(connectionError));
     }
 
     return () => {
       active = false;
+      inFlightRef.current = false;
+      resetPendingRef.current = false;
       client.disconnect();
       if (clientRef.current === client) clientRef.current = null;
     };
   }, [addMessage, reportConnectionError, reportError, resetSession, setConnectionStatus, startSession]);
 
-  /** @param {string} text */
+  /**
+   * @param {string} text
+   * @returns {boolean} Whether the message was sent
+   */
   const sendMessage = useCallback((text) => {
+    if (inFlightRef.current || resetPendingRef.current) return false;
+
     try {
       if (connectionStatus !== CONNECTION_STATUS.CONNECTED || !sessionId) {
         throw new Error('Chat is not connected');
       }
 
       const serialized = serializeUserMessage(text);
-      if (!clientRef.current) {
-        throw new Error('Chat is not connected');
-      }
+      const client = clientRef.current;
+      if (!client) throw new Error('Chat is not connected');
 
-      clientRef.current.send(serialized);
-      // The server sends only bot replies, so the user message is added locally.
+      inFlightRef.current = true;
+      client.send(serialized);
       addMessage({ sender: 'user', text: text.trim(), timestamp: new Date().toISOString() });
       setFallbackNotice(null);
       setErrorType('generic');
       setConnectionStatus(CONNECTION_STATUS.CONNECTED);
-      setPendingReplies((count) => count + 1);
+      setPendingReplies(1);
+      return true;
     } catch (sendError) {
+      inFlightRef.current = false;
       reportError(errorMessage(sendError));
       throw sendError;
     }
@@ -148,6 +180,9 @@ export default function useChatConnection() {
   const retryConnection = useCallback(() => {
     try {
       if (!clientRef.current) throw new Error('Chat connection is unavailable');
+      inFlightRef.current = false; resetPendingRef.current = false;
+      setPendingReplies(0);
+      setIsResetting(false);
       setFallbackNotice(null);
       setErrorType('generic');
       setConnectionStatus(CONNECTION_STATUS.CONNECTING);
@@ -159,20 +194,28 @@ export default function useChatConnection() {
     }
   }, [reportConnectionError, setConnectionStatus]);
 
+  const clarifyPrompt = useCallback(() => setFallbackNotice(null), []);
+
   const restartChat = useCallback(() => {
+    if (inFlightRef.current || resetPendingRef.current) return false;
+
     try {
-      if (connectionStatus !== CONNECTION_STATUS.CONNECTED || !clientRef.current) {
+      if (connectionStatus !== CONNECTION_STATUS.CONNECTED || !sessionId || !clientRef.current) {
         throw new Error('Chat is not connected');
       }
-      clientRef.current.send(serializeReset());
-      setFallbackNotice(null);
-      setPendingReplies(0);
-    } catch (resetError) {
-      reportError(errorMessage(resetError));
-    }
-  }, [connectionStatus, reportError]);
 
-  const clarifyPrompt = useCallback(() => setFallbackNotice(null), []);
+      resetPendingRef.current = true;
+      setIsResetting(true);
+      setFallbackNotice(null);
+      clientRef.current.send(serializeReset());
+      return true;
+    } catch (resetError) {
+      resetPendingRef.current = false;
+      setIsResetting(false);
+      reportError(errorMessage(resetError));
+      return false;
+    }
+  }, [connectionStatus, reportError, sessionId]);
 
   return {
     messages,
@@ -186,7 +229,9 @@ export default function useChatConnection() {
     fallbackMessage: fallbackNotice?.message ?? null,
     fallbackKind: fallbackNotice?.kind ?? null,
     showFallback: fallbackNotice !== null,
+    isResetting,
     isThinking: pendingReplies > 0,
-    canSend: connectionStatus === CONNECTION_STATUS.CONNECTED && sessionId !== null,
+    canSend: connectionStatus === CONNECTION_STATUS.CONNECTED && sessionId !== null && pendingReplies === 0 && !isResetting,
+    canReset: connectionStatus === CONNECTION_STATUS.CONNECTED && sessionId !== null && pendingReplies === 0 && !isResetting,
   };
 }

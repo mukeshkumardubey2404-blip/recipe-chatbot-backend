@@ -54,7 +54,8 @@
         "health_goal": "Should it be light and healthy, high-protein, or pure comfort food?",
         "leftovers": "Do you want leftovers for tomorrow?",
         "side_dish": "Would you like a side dish or salad with it?",
-        "dessert": "And should I add a quick dessert?"
+        "dessert": "And should I add a quick dessert?",
+        "dessert_or_next_recipe": "Would you like a dessert or another recipe?"
     },
         "cookingSteps": [
         "ingredients_check",
@@ -71,11 +72,15 @@
     "closingQuestion": "dessert_or_next_recipe",
     "fallback": {
         "unknownReply": "Sorry, I didn't get that. Could you rephrase it?",
+        "aiErrorReply": "Sorry, I'm having trouble thinking right now. Please send that again in a moment.",
         "maxFailures": 3,
+        "maxNoProgress": 5,
         "restartMessage": "Let's start over. Which cuisine do you feel like cooking?"
     },
     "llm": {
         "model": "gemini-3.5-flash-lite",
-        "historyLimit": 10
+        "historyLimit": 10,
+        "timeoutMs": 15000,
+        "maxRetries": 1
     }
 }

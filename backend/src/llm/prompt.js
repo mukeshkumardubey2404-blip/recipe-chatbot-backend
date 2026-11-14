@@ -3,34 +3,53 @@ export function buildSystemPrompt(config, state) {
     const goals = config.goals.map((goal) => `- ${goal}`).join('\n');
     const answers = state.answers || {};
     const missing = state.missing || [];
-    const open = missing.join(', ') || 'none';
-    const next = missing[0];
-    const nextText = next && config.questionText ? config.questionText[next] : null;
+    const [current] = missing;
+    const textOf = (name) => (config.questionText?.[name] ? `: ${config.questionText[name]}` : '');
+    const openQuestionText = missing
+        .map((name) => `${name}: ${config.questionText?.[name] ?? name}`)
+        .join('\n');
 
-    const lines = [
+    const rules = [
         `You are ${config.persona}.`,
         `Only talk about: ${config.topic}.`,
         `Tone: ${config.tone}.`,
         `Goals:\n${goals}`,
         `Answers collected so far: ${JSON.stringify(answers)}`,
-        `Questions still open, in the order to ask them: ${open}`
+        `Questions still open, in the order to ask them: ${missing.join(', ') || 'none'}`,
+        `Wording for open questions:\n${openQuestionText || 'none'}`,
+        'Answer with JSON only, in this shape: {"intent": "...", "slots": {}, "reply": "...", "ingredients": [], "steps": []}',
+        'Use intent "answer" for preferences or a closing answer, "question" for cooking help, "next_step" for explicit cooking progress, "change_dish" for another recipe, and "unknown" only when the message is unclear or off topic.',
+        'Keep slot values short and lowercase.',
+        'In reply, use the natural question wording. Never show field IDs such as meal_type, underscores, or Markdown formatting.',
     ];
 
-    if (next) {
-        lines.push(`The current question is "${next}"${nextText ? `: ${nextText}` : ''}`);
+    if (state.stage === 'cooking' && state.step) {
+        rules.push(
+            `The user is cooking. Current step: ${state.step.instruction}`,
+            'If they want a different recipe, use intent "change_dish", leave slots empty, suggest one different recipe that fits their answers and ask if they want it.',
+            'If they ask for help or a substitution, or are not ready or refuse this step, use intent "question", reply helpfully and do not move on.',
+            'Use intent "next_step" only when they explicitly ask to continue or confirm the current step is complete. Never use "answer" to advance a cooking step. Reply briefly; the app supplies the next step or closing question.',
+        );
+    } else if (state.stage === 'closing' || state.stage === 'done') {
+        rules.push(
+            'The recipe is complete. If the user asks for another recipe, use intent "change_dish", keep their saved preferences, and suggest one different dish.',
+            'If they ask about dessert, answer directly with intent "answer". Use intent "question" for a clarification and do not finish the conversation yet.',
+            'Do not create cooking steps until the user chooses a new dish.',
+        );
+    } else if (current) {
+        rules.push(
+            `The current question is "${current}"${textOf(current)}`,
+            `Store the user's answer to "${current}" in slots. Also store any other listed preferences or constraints they explicitly provide in the same message. Do not invent missing answers. If they don't know or don't mind, save "any" for that question.`,
+            'reply briefly acknowledges the answers and asks the next question that remains unanswered after these slots. If none remain, suggest one matching recipe and ask if they want it.',
+            `If the intent is "unknown", leave slots empty and ask about "${current}" again.`,
+        );
+    } else {
+        rules.push(
+            'If the user rejects the suggestion or is unsure, leave slots empty, use intent "answer" and suggest a different recipe.',
+            `Only if the user clearly agrees, names a dish or asks for the recipe, put the dish in slots as "dish", fill top-level "ingredients" with nonempty ingredient strings including quantities, and fill top-level "steps" with exactly ${steps.length} objects {"id", "instruction", "question"}, using these ids in order: ${steps.join(', ')}.`,
+            'Each step question must ask something real about the dish (like "How thick do you want the sauce?"), never just "Ready?" or "Next?".',
+            'reply is one short sentence introducing the dish. Never write the steps in reply.',
+        );
     }
-
-    lines.push(
-        'Answer with JSON only, in this shape: {"intent": "...", "slots": {}, "reply": "..."}',
-        'intent is "answer" if the user answered an open question, "question" if they ask something on topic, "unknown" if the message is off topic or unclear.',
-        `Only fill the current question: ${next || 'none'}. Ignore other details for now, they will be asked later.`,
-        'Keep slot values short and lowercase.',
-        'reply acknowledges the user and asks the next open question. Never ask about something that is already answered.',
-        'If the intent is "unknown", politely ask the current question again and keep all earlier answers.',
-        'If no question is open, reply with a short summary and suggest one matching recipe.',
-        `When the user picks a dish, put it in slots as "dish" and add "steps": a list of exactly ${steps.length} objects {"id", "instruction", "question"} for that dish, using these ids in order: ${steps.join(', ')}.`,
-        'Each step question must ask something real about the dish (like "How thick do you want the sauce?"), never just "Ready?" or "Next?".'
-    );
-
-    return lines.join('\n');
+    return rules.join('\n');
 }

@@ -169,3 +169,23 @@ test('recipe data reaches the summary without losing the bot label or timestamp'
   assert.ok(html.indexOf('Boil water') < html.indexOf('Cook the pasta'));
   assert.match(html, /<time dateTime="2026-11-06T10:00:00.000Z">[^<]+<\/time>/);
 });
+test('Reset is a separate control and shows when a reset is pending', () => {
+  const props = {
+    messages: [], connectionStatus: 'connected', error: null,
+    onSend: () => {}, onReset: () => {}, disabled: false,
+    resetDisabled: false, isResetting: false, isThinking: false,
+  };
+  const ready = renderToStaticMarkup(React.createElement(ChatLayout, props));
+  assert.match(ready, /type="button"[^>]*>Reset chat<\/button>/);
+  assert.match(ready, /type="submit"[^>]*>Send<\/button>/);
+
+  const waiting = renderToStaticMarkup(React.createElement(ChatLayout, {
+    ...props, resetDisabled: true, isResetting: true,
+  }));
+  assert.match(waiting, /type="button"[^>]*disabled=""[^>]*>Resetting\.\.\.<\/button>/);
+
+  const noHandler = renderToStaticMarkup(React.createElement(ChatLayout, {
+    ...props, onReset: undefined,
+  }));
+  assert.match(noHandler, /type="button"[^>]*disabled=""[^>]*>Reset chat<\/button>/);
+});
