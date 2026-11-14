@@ -141,7 +141,9 @@ export function parseServerMessage(raw) {
         type: 'error',
         message: typeof payload.message === 'string' && payload.message
           ? payload.message
-          : `Server error: ${typeof payload.code === 'string' ? payload.code : 'unknown'}`,
+          : payload.code === 'rate_limited'
+            ? 'You are sending messages too fast. Please wait a moment and try again.'
+            : `Server error: ${typeof payload.code === 'string' ? payload.code : 'unknown'}`,
       };
       if (typeof payload.code === 'string') error.code = payload.code;
       return error;
