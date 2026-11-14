@@ -199,3 +199,78 @@ test('malformed optional recipe and notice fields are rejected', () => {
   assert.throws(() => parsePayload({ recipe: { title: 'Pasta', ingredients: ['Pasta'], steps: [5] } }), /invalid recipe/);
   assert.throws(() => parsePayload({ notice: 'unknown' }), /invalid notice/);
 });
+
+const user = (text, id) => ({ sender: 'user', text, timestamp: '2026-11-14T10:00:00.000Z', ...(id ? { id } : {}) });
+const bot = (text, id) => ({ sender: 'bot', text, timestamp: '2026-11-14T10:00:01.000Z', ...(id ? { id } : {}) });
+const apply = (state, ...actions) => actions.reduce(chatSessionReducer, state);
+const started = (sessionId) => apply(createInitialChatSessionState(), {
+  type: CHAT_SESSION_ACTION.SESSION_STARTED,
+  payload: sessionId,
+});
+
+test('a reconnect keeps the visible history and switches to the new session', () => {
+  const state = apply(started('old'),
+    { type: CHAT_SESSION_ACTION.MESSAGE_ADDED, payload: user('pasta please') },
+    { type: CHAT_SESSION_ACTION.MESSAGE_ADDED, payload: bot('Any allergies?') },
+    { type: CHAT_SESSION_ACTION.CONNECTION_STATUS_CHANGED, payload: CONNECTION_STATUS.RECONNECTING },
+    { type: CHAT_SESSION_ACTION.ERROR_REPORTED, payload: 'Connection lost. Reconnecting in 1s (attempt 1)...' },
+    { type: CHAT_SESSION_ACTION.SESSION_RECONNECTED, payload: 'new' },
+  );
+
+  assert.equal(state.sessionId, 'new');
+  assert.equal(state.connectionStatus, CONNECTION_STATUS.CONNECTED);
+  assert.equal(state.error, null);
+  assert.deepEqual(state.messages.map((m) => m.text), ['pasta please', 'Any allergies?']);
+});
+
+test('a new session without a reconnect still starts with an empty chat', () => {
+  const state = apply(started('old'),
+    { type: CHAT_SESSION_ACTION.MESSAGE_ADDED, payload: user('hello') },
+    { type: CHAT_SESSION_ACTION.SESSION_STARTED, payload: 'other' },
+  );
+  assert.deepEqual(state.messages, []);
+});
+
+test('a message with an ID that is already shown is ignored', () => {
+  const state = apply(started('s1'),
+    { type: CHAT_SESSION_ACTION.MESSAGE_ADDED, payload: bot('Hi!', 'm1') },
+    { type: CHAT_SESSION_ACTION.MESSAGE_ADDED, payload: bot('Hi!', 'm1') },
+    { type: CHAT_SESSION_ACTION.MESSAGE_ADDED, payload: bot('Next question', 'm2') },
+    { type: CHAT_SESSION_ACTION.MESSAGE_ADDED, payload: bot('No id') },
+    { type: CHAT_SESSION_ACTION.MESSAGE_ADDED, payload: bot('No id') },
+  );
+  assert.deepEqual(state.messages.map((m) => m.text), ['Hi!', 'Next question', 'No id', 'No id']);
+});
+
+test('reset during an active chat clears messages but keeps the session', () => {
+  const state = apply(started('s1'),
+    { type: CHAT_SESSION_ACTION.MESSAGE_ADDED, payload: user('vegan') },
+    { type: CHAT_SESSION_ACTION.MESSAGE_ADDED, payload: bot('How much time do you have?') },
+    { type: CHAT_SESSION_ACTION.ERROR_REPORTED, payload: 'old error' },
+    { type: CHAT_SESSION_ACTION.SESSION_RESET },
+  );
+  assert.equal(state.sessionId, 's1');
+  assert.deepEqual(state.messages, []);
+  assert.equal(state.error, null);
+});
+
+test('reset after a reconnect clears the kept history too', () => {
+  const state = apply(started('old'),
+    { type: CHAT_SESSION_ACTION.MESSAGE_ADDED, payload: user('pasta') },
+    { type: CHAT_SESSION_ACTION.SESSION_RECONNECTED, payload: 'new' },
+    { type: CHAT_SESSION_ACTION.MESSAGE_ADDED, payload: bot('Connection restored, so the chat starts over.') },
+    { type: CHAT_SESSION_ACTION.SESSION_RESET },
+  );
+  assert.equal(state.sessionId, 'new');
+  assert.deepEqual(state.messages, []);
+});
+
+test('duplicate replies are still ignored after a reset', () => {
+  const state = apply(started('s1'),
+    { type: CHAT_SESSION_ACTION.MESSAGE_ADDED, payload: bot('Old answer', 'm7') },
+    { type: CHAT_SESSION_ACTION.SESSION_RESET },
+    { type: CHAT_SESSION_ACTION.MESSAGE_ADDED, payload: bot('Welcome back', 'm8') },
+    { type: CHAT_SESSION_ACTION.MESSAGE_ADDED, payload: bot('Welcome back', 'm8') },
+  );
+  assert.deepEqual(state.messages.map((m) => m.text), ['Welcome back']);
+});
