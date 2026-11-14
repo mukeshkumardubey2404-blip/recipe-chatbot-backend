@@ -45,6 +45,12 @@ test('parseModelReply throws on an unsupported intent', () => {
     assert.throws(() => parseModelReply('{"intent":"order_pizza","slots":{},"reply":"Pizza!"}', CONFIG.questions), /unsupported intent/);
 });
 
+test('parseModelReply accepts next_step', () => {
+    const result = parseModelReply('{"intent":"next_step","slots":{},"reply":"Done!"}', CONFIG.questions);
+    assert.equal(result.intent, 'next_step');
+    assert.equal(result.understood, true);
+});
+
 test('parseModelReply throws on bad output', () => {
     assert.throws(() => parseModelReply('not json', CONFIG.questions), /invalid JSON/);
     assert.throws(() => parseModelReply('{"intent":"answer"}', CONFIG.questions), /reply/);

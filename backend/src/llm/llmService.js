@@ -1,7 +1,7 @@
 import OpenAI from 'openai';
 import { buildSystemPrompt } from './prompt.js';
 
-export const INTENTS = ['answer', 'question', 'unknown', 'change_dish'];
+export const INTENTS = ['answer', 'question', 'next_step', 'unknown', 'change_dish'];
 
 export const AI_ERROR_REPLY = "Sorry, I'm having trouble thinking right now. Please send that again in a moment.";
 
