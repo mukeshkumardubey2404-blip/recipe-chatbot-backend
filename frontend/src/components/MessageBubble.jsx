@@ -1,4 +1,6 @@
-const MessageBubble = ({text, sender, timestamp}) => {
+import RecipeSummary from './RecipeSummary';
+
+const MessageBubble = ({text, sender, timestamp, recipe}) => {
     const isUser = sender === 'user';
 
     const formatTime = (timeString) => {
@@ -17,6 +19,7 @@ const MessageBubble = ({text, sender, timestamp}) => {
             <div className={`p-3 rounded-4 ${isUser ? 'bg-primary text-white' : 'bg-light border'}`}
             style={{maxWidth: '75%'}}>
                 <div>{text}</div>
+                {!isUser && recipe && <RecipeSummary recipe={recipe} />}
             </div>
             <small className="text-muted px-1 mt-1" style={{ fontSize: '0.75rem' }}>
                 {formattedTime
