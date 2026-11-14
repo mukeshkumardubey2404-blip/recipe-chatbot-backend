@@ -20,6 +20,7 @@ export default function useChatConnection() {
     error,
     setConnectionStatus,
     startSession,
+    reconnectSession,
     addMessage,
     resetSession,
     reportError,
@@ -30,6 +31,8 @@ export default function useChatConnection() {
   const clientRef = useRef(null);
   const inFlightRef = useRef(false);
   const resetPendingRef = useRef(false);
+  const sessionIdRef = useRef(/** @type {string | null} */ (null));
+  const lostReplyRef = useRef(false);
   const [pendingReplies, setPendingReplies] = useState(0);
   const [fallbackNotice, setFallbackNotice] = useState(/** @type {FallbackState | null} */ (null));
   const [errorType, setErrorType] = useState('generic');
@@ -59,7 +62,20 @@ export default function useChatConnection() {
               setPendingReplies(0);
               setFallbackNotice(null);
               setIsResetting(false);
-              startSession(event.sessionId);
+              if (sessionIdRef.current && sessionIdRef.current !== event.sessionId) {
+                reconnectSession(event.sessionId);
+                addMessage({
+                  sender: 'bot',
+                  text: lostReplyRef.current
+                    ? 'Connection restored, so the chat starts over. Your last message was not answered, please send it again.'
+                    : 'Connection restored, so the chat starts over. Your earlier messages stay above.',
+                  timestamp: new Date().toISOString(),
+                });
+              } else {
+                startSession(event.sessionId);
+              }
+              sessionIdRef.current = event.sessionId;
+              lostReplyRef.current = false;
               break;
             case 'bot_message':
               setFallbackNotice(event.message.notice
@@ -102,6 +118,7 @@ export default function useChatConnection() {
       },
       onClose: () => {
         if (active) {
+          if (inFlightRef.current) lostReplyRef.current = true;
           inFlightRef.current = false;
           resetPendingRef.current = false;
           setPendingReplies(0);
@@ -113,6 +130,12 @@ export default function useChatConnection() {
             reportError('Chat connection closed. Try again to reconnect.');
           }
         }
+      },
+      onReconnecting: (attempt, delay) => {
+        if (!active) return;
+        setErrorType('disconnected');
+        setConnectionStatus(CONNECTION_STATUS.RECONNECTING);
+        reportError(`Connection lost. Reconnecting in ${Math.round(delay / 1000)}s (attempt ${attempt})...`);
       },
       onError: () => {
         if (active) {
@@ -144,7 +167,7 @@ export default function useChatConnection() {
       client.disconnect();
       if (clientRef.current === client) clientRef.current = null;
     };
-  }, [addMessage, reportConnectionError, reportError, resetSession, setConnectionStatus, startSession]);
+  }, [addMessage, reconnectSession, reportConnectionError, reportError, resetSession, setConnectionStatus, startSession]);
 
   /**
    * @param {string} text
