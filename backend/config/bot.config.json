@@ -81,6 +81,6 @@
         "model": "gemini-3.5-flash-lite",
         "historyLimit": 10,
         "timeoutMs": 15000,
-        "maxRetries": 1
+        "maxRetries": 3
     }
 }
