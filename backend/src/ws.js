@@ -18,6 +18,7 @@ async function aiNotConnected() {
 const DEFAULT_FALLBACK = {
     unknownReply: "Sorry, I didn't get that. Could you rephrase it?",
     maxFailures: 3,
+    maxNoProgress: 5,
     restartMessage: "Let's start over.",
 };
 
@@ -47,6 +48,7 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
         const sessionId = sessions.create();
         const conversation = new Conversation(questions);
         let failures = 0;
+        let noProgress = 0;
         const seenIds = new Set();   // message ids we already handled
         let busy = false;            // true while we wait for the AI
 
@@ -109,11 +111,16 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
                 }
                 busy = false;
 
-                failures = turn.understood ? 0 : failures + 1;
+                if (socket.readyState !== socket.OPEN) return; // page was closed while the AI was answering
 
-                if (failures >= fallback.maxFailures) {
-                    //too many failed turns, start over
+                failures = turn.understood ? 0 : failures + 1;
+                const stuck = !turn.understood || (turn.stage === 'questions' && !turn.complete && !turn.progressed);
+                noProgress = stuck ? noProgress + 1 : 0;
+
+                if (failures >= fallback.maxFailures || noProgress >= fallback.maxNoProgress) {
+                    //too many failed or stuck turns, start over
                     failures = 0;
+                    noProgress = 0;
                     conversation.reset();
                     sessions.reset(sessionId);
                     const restart = sessions.addMessage(sessionId, 'bot', fallback.restartMessage);
@@ -129,6 +136,7 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
                 sessions.reset(sessionId);
                 conversation.reset();
                 failures = 0;
+                noProgress = 0;
                 send(socket, 'reset_done', {});
                 sendGreeting();
             }
