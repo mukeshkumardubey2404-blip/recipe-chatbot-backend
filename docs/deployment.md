@@ -9,7 +9,8 @@ The app runs as one Node process: Express serves the built frontend and the WebS
 | Publish | Code |
 | Runtime stack | Node 22 LTS |
 | Operating system | Linux |
-| Pricing plan | Free F1 |
+| Pricing plan | Basic B1 |
+| Region | Spain Central |
 | Configuration → Web sockets | On |
 | Configuration → HTTPS Only | On |
 | Startup command | `npm start` (the default for Node) |
@@ -42,9 +43,11 @@ npm.cmd run smoke -- https://<app>.azurewebsites.net
 
 The script checks `/health`, that `/` serves the built frontend, that `wss://.../ws` sends `hello` and the greeting, and that the AI answers one message. Every line must say `ok`.
 
-## Notes on the free plan
+## Notes on the plan
 
-F1 has no "Always On", so the app sleeps after about 20 minutes without visitors and the first request after that takes a few seconds. It also has a daily CPU quota. Both are fine for the demo; open the URL once before presenting.
+The app runs on Basic B1, which has no daily CPU quota like the free plan. Open the URL once before presenting to make sure the app is awake.
+
+The deployed version is the build from Sunday morning, 15 Nov. Later conversation fixes are on branch history only and were not redeployed.
 
 ## Troubleshooting
 
