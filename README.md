@@ -2,7 +2,7 @@
 
 Fourloop is our Internet Technologies group project. We are building a chatbot that helps someone choose a recipe and cook it step by step. The app uses a React frontend, a Node.js/Express backend, and WebSockets for the conversation.
 
-The intended recipe flow has three parts: collect preferences such as diet, allergies, time, and available ingredients; suggest one matching dish, and offer a different one if the user is unsure, says no, or wants to change it while cooking; then guide the chosen recipe one step at a time. We also plan to support at least 21 meaningful question-and-answer turns in a representative conversation.
+The intended recipe flow has three parts: collect preferences such as diet, allergies, time, and available ingredients; suggest one matching dish, and offer a different one if the user is unsure, says no, or wants to change it while cooking; then guide the chosen recipe one step at a time. The bot asks 22 questions before it suggests a dish, so a normal conversation has more than 20 question-and-answer turns.
 
 ## Current progress
 
@@ -65,4 +65,4 @@ npm.cmd --prefix frontend run lint
 
 ## Deployment
 
-The app runs on Azure App Service (Linux, Node 22) as one process that serves the frontend and `/ws` from the same host. Settings, environment variables and the smoke test are in [`docs/deployment.md`](docs/deployment.md). The live URL is in [`url.txt`](url.txt).
+The app runs on Azure App Service (Linux, Node 22, Basic B1, region Spain Central) as one process that serves the frontend and `/ws` from the same host. Settings, environment variables and the smoke test are in [`docs/deployment.md`](docs/deployment.md). The live URL is in [`url.txt`](url.txt). Install and run steps for another computer are in [`docs/setup-manual.md`](docs/setup-manual.md), and how to use the bot is in [`docs/usage-guide.md`](docs/usage-guide.md).
