@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { createServer } from './app.js';
 import { loadConfig } from './config/loadConfig.js';
 import { createClient, createDetectIntent } from './llm/llmService.js';
@@ -8,6 +9,10 @@ const client = createClient();
 
 if (!client) {
     console.warn('GEMINI_API_KEY is not set: the bot will answer "The AI is not connected yet."');
+}
+
+if (!existsSync(new URL('../../frontend/dist/index.html', import.meta.url))) {
+    console.warn('frontend/dist is missing: run "npm run build" in the project root, until then only /health and /ws work.');
 }
 
 const server = createServer({
