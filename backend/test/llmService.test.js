@@ -167,3 +167,35 @@ test('parseModelReply does not convert a malformed dish title into recipe text',
     assert.equal(result.ingredients, undefined);
     assert.equal(result.steps, undefined);
 });
+
+test('a broken AI reply is asked once more before giving up', async () => {
+    const replies = ['not json', '{"intent":"answer","slots":{"cuisine":"thai"},"reply":"Thai it is!"}'];
+    const calls = [];
+    const client = { chat: { completions: { create: async (req) => {
+        calls.push(req);
+        return { choices: [{ message: { content: replies.shift() } }] };
+    } } } };
+    const result = await createDetectIntent({ config: CONFIG, client })('thai please', {});
+    assert.equal(calls.length, 2);
+    assert.equal(result.reply, 'Thai it is!');
+    assert.deepEqual(result.slots, { cuisine: 'thai' });
+});
+
+test('a network error is not asked again on top of the client retries', async () => {
+    let calls = 0;
+    const error = Object.assign(new Error('Service Unavailable'), { status: 503 });
+    const client = { chat: { completions: { create: async () => { calls += 1; throw error; } } } };
+    const result = await createDetectIntent({ config: CONFIG, client })('hi', {});
+    assert.equal(calls, 1);
+    assert.equal(result.aiError, true);
+});
+
+test('parseModelReply reads JSON wrapped in a code block or a sentence', () => {
+    const json = '{"intent":"answer","slots":{"cuisine":"thai"},"reply":"Thai it is!"}';
+    for (const text of ['```json\n' + json + '\n```', 'Here you go: ' + json]) {
+        const result = parseModelReply(text, ['cuisine']);
+        assert.equal(result.reply, 'Thai it is!');
+        assert.deepEqual(result.slots, { cuisine: 'thai' });
+    }
+    assert.throws(() => parseModelReply('no json here', ['cuisine']), /invalid JSON/);
+});

@@ -31,3 +31,17 @@ test('a normal answer on the last step finishes the recipe', async () => {
     assert.equal(turn.stage, 'closing');
     assert.ok(turn.reply.startsWith('Recipe complete!'));
 });
+
+test('a step number the AI made up is replaced by the real current step', async () => {
+    const c = cookingConversation();
+    c.nextStep(); // the app is on step 2
+    const turn = await handleTurn(c, 'go back one step', ai('question', 'No problem! Step 1/2: Cut the tofu. Is it cut?'));
+    assert.equal(turn.progressed, false);
+    assert.equal(turn.reply, 'No problem! Step 2/2: Plate the dish.');
+});
+
+test('a normal cooking answer without a step number is left alone', async () => {
+    const c = cookingConversation();
+    const turn = await handleTurn(c, 'can I use tempeh?', ai('question', 'Yes, tempeh works well here.'));
+    assert.equal(turn.reply, 'Yes, tempeh works well here.');
+});

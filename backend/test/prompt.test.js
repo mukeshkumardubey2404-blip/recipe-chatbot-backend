@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSystemPrompt } from '../src/llm/prompt.js';
+import { buildSystemPrompt, optionsFor } from '../src/llm/prompt.js';
 
 const CONFIG = {
     topic: 'cooking',
@@ -107,4 +107,101 @@ test('asks for the steps list when a dish is picked', () => {
     assert.match(prompt, /prep, sauce/);
     assert.match(prompt, /ingredients.*nonempty ingredient strings including quantities/i);
     assert.match(prompt, /never just "Ready\?"/);
+});
+
+test('diet, allergies and dislikes are hard rules, also in question options', () => {
+    const prompt = buildSystemPrompt(CONFIG, { answers: { diet: 'vegetarian' }, missing: ['main_protein'] });
+    assert.match(prompt, /Diet, allergies and disliked ingredients are hard rules/);
+    assert.match(prompt, /not even as an example option in a question/);
+});
+
+test('implied answers are stored and answered questions are not asked again', () => {
+    const prompt = buildSystemPrompt(CONFIG, { answers: { diet: 'vegan' }, missing: ['dessert'] });
+    assert.match(prompt, /clearly implies \(for example "vegan" also means no dairy\)/);
+    assert.match(prompt, /Never ask again about anything already listed/);
+});
+
+test('question wording is a template that drops clashing examples', () => {
+    assert.match(buildSystemPrompt(CONFIG, {}), /wording is a template.*leave out any example that clashes/);
+});
+
+test('recipes use metric units and Celsius', () => {
+    assert.match(buildSystemPrompt(CONFIG, {}), /metric units and degrees Celsius/);
+});
+
+const DIET_CONFIG = {
+    ...CONFIG,
+    questionText: { main_protein: 'What would you like as the main protein?' },
+    questionOptions: { main_protein: ['chicken', 'beef', 'fish', 'eggs', 'tofu', 'tempeh', 'lentils', 'chickpeas', 'beans'] },
+    dietExcludes: { vegetarian: ['chicken', 'beef', 'fish'], vegan: ['chicken', 'beef', 'fish', 'eggs'] },
+};
+
+test('protein options drop what the diet rules out', () => {
+    assert.deepEqual(optionsFor(DIET_CONFIG, 'main_protein', ''), ['chicken', 'beef', 'fish', 'eggs', 'tofu', 'tempeh', 'lentils', 'chickpeas', 'beans']);
+    assert.deepEqual(optionsFor(DIET_CONFIG, 'main_protein', 'vegetarian'), ['eggs', 'tofu', 'tempeh', 'lentils', 'chickpeas', 'beans']);
+    assert.deepEqual(optionsFor(DIET_CONFIG, 'main_protein', 'strict vegan'), ['tofu', 'tempeh', 'lentils', 'chickpeas', 'beans']);
+    assert.deepEqual(optionsFor(DIET_CONFIG, 'cuisine', 'vegan'), []);
+});
+
+test('a vegetarian never sees meat in the protein question wording', () => {
+    const prompt = buildSystemPrompt(DIET_CONFIG, { answers: { diet: 'vegetarian' }, missing: ['main_protein'] });
+    assert.match(prompt, /main protein: eggs, tofu, tempeh, lentils, chickpeas, beans or something else\?/);
+    assert.doesNotMatch(prompt, /chicken|beef/);
+});
+
+test('without a diet the protein question keeps all examples', () => {
+    const prompt = buildSystemPrompt(DIET_CONFIG, { answers: {}, missing: ['main_protein'] });
+    assert.match(prompt, /main protein: chicken, beef, fish, eggs, tofu, tempeh, lentils, chickpeas, beans or something else\?/);
+});
+
+test('"I don\'t know" gets suggestions, only "I don\'t mind" saves any', () => {
+    const prompt = buildSystemPrompt(CONFIG, { answers: {}, missing: ['cuisine'] });
+    assert.match(prompt, /don't know, help them: give two or three suggestions/);
+    assert.match(prompt, /Only save "any" when they say they don't mind or let you choose/);
+});
+
+test('several named options are all kept in the slot', () => {
+    const prompt = buildSystemPrompt(CONFIG, { answers: {}, missing: ['main_protein'] });
+    assert.match(prompt, /name several options, keep all of them in that slot/);
+});
+
+test('"I don\'t know" about themselves gets an easier helper question', () => {
+    const config = { ...CONFIG, questionHelp: { skill_level: 'How often do you cook?' } };
+    const prompt = buildSystemPrompt(config, { answers: {}, missing: ['skill_level'] });
+    assert.match(prompt, /ask this easier question instead: "How often do you cook\?"/);
+    assert.match(prompt, /work out and store the matching answer for "skill_level"/);
+    assert.doesNotMatch(prompt, /give two or three suggestions/);
+});
+
+test('an accepted suggestion is stored as the answer', () => {
+    const prompt = buildSystemPrompt(CONFIG, { answers: {}, missing: ['side_dish'] });
+    assert.match(prompt, /accept one of your suggestions.*store that suggestion as their answer/);
+});
+
+test('the recipe includes the chosen side dish', () => {
+    const config = { ...CONFIG, cookingSteps: ['prep', 'cook'] };
+    const prompt = buildSystemPrompt(config, { answers: { side_dish: 'green salad' }, missing: [] });
+    assert.match(prompt, /side dish or salad, put its ingredients in "ingredients" and include preparing it in the steps/);
+});
+
+test('a plain yes to several suggestions asks which one', () => {
+    const prompt = buildSystemPrompt(CONFIG, { answers: {}, missing: ['side_dish'] });
+    assert.match(prompt, /yes to several suggestions without picking one, ask which one they want/);
+});
+
+test('asking about an earlier choice never replaces the main dish', () => {
+    const prompt = buildSystemPrompt(CONFIG, { answers: { side_dish: 'fruit salad' }, missing: [] });
+    assert.match(prompt, /Never replace the main dish unless they clearly ask for a different one/);
+});
+
+test('cooking steps cannot be skipped or numbered by the AI', () => {
+    const state = { stage: 'cooking', step: { instruction: 'Boil water.' }, answers: {}, missing: [] };
+    const prompt = buildSystemPrompt(CONFIG, state);
+    assert.match(prompt, /skip ahead, jump to the end or go back, use intent "question"/);
+    assert.match(prompt, /Never write "Step N\/M" yourself/);
+});
+
+test('allergies, diets and dislikes are stored as soon as they are mentioned', () => {
+    const prompt = buildSystemPrompt(CONFIG, { answers: {}, missing: ['diet', 'allergies'] });
+    assert.match(prompt, /mention an allergy, a diet or something they dislike, store it in that slot right away/);
 });

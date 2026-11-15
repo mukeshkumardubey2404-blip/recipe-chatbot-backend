@@ -7,7 +7,7 @@
         "Suggest a matching recipe",
         "Guide the user through cooking it step by step"
     ],
-    "greeting": "Hi, I'm Chef Luigi! Which cuisine do you feel like cooking today?",
+    "greeting": "Hi, I'm Chef Luigi! Which cuisine do you feel like cooking today? For example Italian, Mexican, Indian, Asian, Mediterranean, Turkish or something else.",
     "questions": [
         "cuisine",
         "meal_type",
@@ -24,8 +24,8 @@
         "ingredients_at_home",
         "spice_level",
         "flavor",
+        "serving_temperature",
         "cooking_method",
-        "equipment",
         "budget",
         "health_goal",
         "leftovers",
@@ -42,14 +42,14 @@
         "diet": "Do you follow a diet, like vegetarian, vegan, halal or low-carb?",
         "allergies": "Any allergies I need to know about?",
         "disliked_ingredients": "Anything you just don't like eating?",
-        "main_protein": "What would you like as the main protein: chicken, beef, fish, tofu, beans, eggs?",
+        "main_protein": "What would you like as the main protein?",
         "carb_base": "Rice, pasta, potatoes, bread, or no carbs?",
         "vegetables": "Which vegetables do you like or want to use?",
         "ingredients_at_home": "Do you already have some ingredients at home you want to use up?",
         "spice_level": "How spicy do you like it: mild, medium or hot?",
         "flavor": "Are you in the mood for something savory, tangy, creamy or fresh?",
         "cooking_method": "Do you prefer baking, frying, grilling or a one-pot dish?",
-        "equipment": "Which kitchen equipment do you have: oven, stove, microwave, air fryer?",
+        "serving_temperature": "Should it be a warm dish or something cold?",
         "budget": "Is this a cheap meal or can it be a bit more expensive?",
         "health_goal": "Should it be light and healthy, high-protein, or pure comfort food?",
         "leftovers": "Do you want leftovers for tomorrow?",
@@ -57,7 +57,24 @@
         "dessert": "And should I add a quick dessert?",
         "dessert_or_next_recipe": "Would you like a dessert or another recipe?"
     },
-        "cookingSteps": [
+        "questionHelp": {
+        "skill_level": "How often do you cook, and do you usually follow a recipe step by step?",
+        "spice_level": "How do you feel about black pepper or a little chili, is that already too hot?",
+        "cooking_time": "Would you rather be eating in about 20 minutes, or is an hour okay?",
+        "health_goal": "After eating, do you prefer to feel light, full of energy, or cozy and full?",
+        "budget": "Would you rather use what you have at home, or is buying a few special ingredients fine?",
+        "cooking_method": "Would you rather put everything in the oven and wait, or cook in a pan on the stove?"
+    },
+    "questionOptions": {
+        "cuisine": ["Italian", "Mexican", "Indian", "Asian", "Mediterranean", "Turkish"],
+        "main_protein": ["chicken", "beef", "fish", "eggs", "tofu", "tempeh", "lentils", "chickpeas", "beans"]
+    },
+    "dietExcludes": {
+        "vegetarian": ["chicken", "beef", "fish"],
+        "vegan": ["chicken", "beef", "fish", "eggs"],
+        "pescatarian": ["chicken", "beef"]
+    },
+    "cookingSteps": [
         "ingredients_check",
         "equipment_check",
         "prep",
@@ -75,12 +92,12 @@
         "aiErrorReply": "Sorry, I'm having trouble thinking right now. Please send that again in a moment.",
         "maxFailures": 3,
         "maxNoProgress": 5,
-        "restartMessage": "Let's start over. Which cuisine do you feel like cooking?"
+        "restartMessage": "Let's start over. Which cuisine do you feel like cooking? For example Italian, Mexican, Indian, Asian, Mediterranean, Turkish or something else."
     },
     "llm": {
         "model": "gemini-3.5-flash-lite",
         "historyLimit": 10,
         "timeoutMs": 15000,
-        "maxRetries": 1
+        "maxRetries": 3
     }
 }
