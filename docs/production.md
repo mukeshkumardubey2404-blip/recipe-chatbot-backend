@@ -3,7 +3,7 @@
 One Node.js app serves both the React UI and the WebSocket API (`/ws`) on the same port.
 
 ## Requirements
-- Node.js 22.9 or newer
+- Node.js 22.12 or newer
 - npm (comes with Node)
 - A Gemini API key (optional: without it the bot answers "The AI is not connected yet.")
 
