@@ -1,0 +1,14 @@
+{
+  "name": "fourloop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm --prefix backend ci --omit=dev && npm --prefix frontend ci --include=dev && npm --prefix frontend run build",
+    "start": "npm --prefix backend start",
+    "test": "npm --prefix backend test && npm --prefix frontend test",
+    "smoke": "node scripts/smoke.js"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}
