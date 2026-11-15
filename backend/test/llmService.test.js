@@ -1,3 +1,4 @@
+import OpenAI from 'openai';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseModelReply, createDetectIntent, createClient, AI_ERROR_REPLY } from '../src/llm/llmService.js';
@@ -198,4 +199,16 @@ test('parseModelReply reads JSON wrapped in a code block or a sentence', () => {
         assert.deepEqual(result.slots, { cuisine: 'thai' });
     }
     assert.throws(() => parseModelReply('no json here', ['cuisine']), /invalid JSON/);
+});
+
+test('a timeout is not asked a second time', async () => {
+    let calls = 0;
+    const client = { chat: { completions: { create: async () => {
+        calls++;
+        throw new OpenAI.APIConnectionTimeoutError();
+    } } } };
+    const detectIntent = createDetectIntent({ config: CONFIG, client });
+    const result = await detectIntent('Italian please');
+    assert.equal(calls, 1);
+    assert.equal(result.aiError, true);
 });

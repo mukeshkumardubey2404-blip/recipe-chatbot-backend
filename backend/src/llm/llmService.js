@@ -111,8 +111,8 @@ export function createDetectIntent({ config, client }) {
             try {
                 return await ask();
             } catch (err) {
-                // network errors were already retried by the client; a broken reply often works on a second try
-                if (err.status) throw err;
+                // network errors and timeouts were already retried by the client; a broken reply often works on a second try
+                if (err.status || err instanceof OpenAI.APIConnectionTimeoutError) throw err;
                 console.error('AI reply rejected, asking once more:', err.message);
                 return await ask();
             }
