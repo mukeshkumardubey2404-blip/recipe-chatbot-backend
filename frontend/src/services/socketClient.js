@@ -10,7 +10,14 @@
  * @property {(event: MessageEvent) => void} [onMessage]
  * @property {(event: CloseEvent) => void} [onClose]
  * @property {(event: Event) => void} [onError]
+ * @property {(attempt: number, delay: number) => void} [onReconnecting]
+ * @property {number[]} [retryDelays]
+ * @property {typeof setTimeout} [setTimer]
+ * @property {typeof clearTimeout} [clearTimer]
  */
+
+// closes the client should not retry: normal close and blocked origin
+const NO_RETRY_CODES = [1000, 1008];
 
 /**
  * @param {LocationLike} locationLike
@@ -43,6 +50,10 @@ export function createSocketClient(options = {}) {
     onMessage,
     onClose,
     onError,
+    onReconnecting,
+    retryDelays = [1000, 2000, 4000, 8000, 15000],
+    setTimer = globalThis.setTimeout,
+    clearTimer = globalThis.clearTimeout,
   } = options;
 
   if (typeof WebSocketImpl !== 'function') {
@@ -51,8 +62,23 @@ export function createSocketClient(options = {}) {
 
   /** @type {WebSocket | null} */
   let socket = null;
+  let stopped = false;
+  let attempts = 0;
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  let retryTimer = null;
 
-  function connect() {
+  /** @param {CloseEvent} event */
+  function scheduleRetry(event) {
+    if (stopped || NO_RETRY_CODES.includes(event?.code) || attempts >= retryDelays.length) return;
+    const delay = retryDelays[attempts++];
+    onReconnecting?.(attempts, delay);
+    retryTimer = setTimer(() => {
+      retryTimer = null;
+      open();
+    }, delay);
+  }
+
+  function open() {
     if (socket && socket.readyState < WebSocketImpl.CLOSING) {
       return socket;
     }
@@ -62,7 +88,9 @@ export function createSocketClient(options = {}) {
     socket = connection;
 
     connection.addEventListener('open', (event) => {
-      if (socket === connection) onOpen?.(event);
+      if (socket !== connection) return;
+      attempts = 0;
+      onOpen?.(event);
     });
     connection.addEventListener('message', (event) => {
       if (socket === connection) onMessage?.(event);
@@ -74,13 +102,22 @@ export function createSocketClient(options = {}) {
       if (socket === connection) {
         socket = null;
         onClose?.(event);
+        scheduleRetry(event);
       }
     });
 
     return connection;
   }
 
+  function connect() {
+    stopped = false;
+    return open();
+  }
+
   function disconnect() {
+    stopped = true;
+    if (retryTimer !== null) clearTimer(retryTimer);
+    retryTimer = null;
     if (socket && socket.readyState < WebSocketImpl.CLOSING) {
       socket.close(1000);
     }

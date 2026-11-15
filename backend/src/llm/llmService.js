@@ -31,10 +31,17 @@ function readIngredients(ingredients) {
     return ingredients.map((item) => item.trim());
 }
 
+// the model sometimes wraps the JSON in a code block or adds a sentence around it
+function jsonPart(text) {
+    const start = text.indexOf('{');
+    const end = text.lastIndexOf('}');
+    return start !== -1 && end > start ? text.slice(start, end + 1) : text;
+}
+
 export function parseModelReply(text, questions, cookingSteps = []) {
     let data;
     try {
-        data = JSON.parse(text);
+        data = JSON.parse(jsonPart(text));
     } catch {
         throw new Error('LLM returned invalid JSON');
     }
@@ -81,7 +88,7 @@ export function createDetectIntent({ config, client }) {
             content: m.text,
         }));
 
-        try {
+        const ask = async () => {
             const completion = await client.chat.completions.create({
                 model,
                 temperature: 0.3,
@@ -98,6 +105,17 @@ export function createDetectIntent({ config, client }) {
                 throw new Error('LLM returned an empty response');
             }
             return parseModelReply(text, config.questions, config.cookingSteps);
+        };
+
+        try {
+            try {
+                return await ask();
+            } catch (err) {
+                // network errors were already retried by the client; a broken reply often works on a second try
+                if (err.status) throw err;
+                console.error('AI reply rejected, asking once more:', err.message);
+                return await ask();
+            }
         } catch (err) {
             // counts as a failed turn, so repeated AI errors still end in the hard fallback restart
             console.error('AI request failed:', err.status ?? '', err.message);

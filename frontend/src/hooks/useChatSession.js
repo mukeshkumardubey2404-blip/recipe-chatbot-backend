@@ -6,12 +6,14 @@ export const CONNECTION_STATUS = Object.freeze({
   DISCONNECTED: 'disconnected',
   CONNECTING: 'connecting',
   CONNECTED: 'connected',
+  RECONNECTING: 'reconnecting',
   ERROR: 'error',
 });
 
 export const CHAT_SESSION_ACTION = Object.freeze({
   CONNECTION_STATUS_CHANGED: 'connection_status_changed',
   SESSION_STARTED: 'session_started',
+  SESSION_RECONNECTED: 'session_reconnected',
   MESSAGE_ADDED: 'message_added',
   SESSION_RESET: 'session_reset',
   ERROR_REPORTED: 'error_reported',
@@ -20,13 +22,16 @@ export const CHAT_SESSION_ACTION = Object.freeze({
 
 /**
  * @typedef {'user' | 'bot'} MessageSender
- * @typedef {'disconnected' | 'connecting' | 'connected' | 'error'} ConnectionStatus
+ * @typedef {'disconnected' | 'connecting' | 'connected' | 'reconnecting' | 'error'} ConnectionStatus
+ * @typedef {{ title: string, ingredients: string[], steps: string[], prepTime?: string, cookTime?: string }} RecipeData
  *
  * @typedef {object} ChatMessage
  * @property {string} [id]
  * @property {MessageSender} sender
  * @property {string} text
  * @property {string} timestamp ISO 8601 timestamp
+ * @property {RecipeData} [recipe]
+ * @property {'clarification' | 'restart'} [notice]
  *
  * @typedef {object} ChatSessionState
  * @property {ChatMessage[]} messages
@@ -43,6 +48,10 @@ export const CHAT_SESSION_ACTION = Object.freeze({
  *     }
  *   | {
  *       type: 'session_started',
+ *       payload: string
+ *     }
+ *   | {
+ *       type: 'session_reconnected',
  *       payload: string
  *     }
  *   | {
@@ -101,7 +110,19 @@ export function chatSessionReducer(state, action) {
         error: null,
       };
 
+    case CHAT_SESSION_ACTION.SESSION_RECONNECTED:
+      // the server starts a new conversation, but the old messages stay visible
+      return {
+        ...state,
+        sessionId: action.payload,
+        connectionStatus: CONNECTION_STATUS.CONNECTED,
+        error: null,
+      };
+
     case CHAT_SESSION_ACTION.MESSAGE_ADDED:
+      if (action.payload.id && state.messages.some((message) => message.id === action.payload.id)) {
+        return state;
+      }
       return {
         ...state,
         messages: [...state.messages, action.payload],
@@ -155,6 +176,14 @@ export default function useChatSession() {
     });
   }, []);
 
+  /** @param {string} sessionId */
+  const reconnectSession = useCallback((sessionId) => {
+    dispatch({
+      type: CHAT_SESSION_ACTION.SESSION_RECONNECTED,
+      payload: sessionId,
+    });
+  }, []);
+
   /** @param {ChatMessage} message */
   const addMessage = useCallback((message) => {
     dispatch({
@@ -187,6 +216,7 @@ export default function useChatSession() {
     ...state,
     setConnectionStatus,
     startSession,
+    reconnectSession,
     addMessage,
     resetSession,
     reportError,

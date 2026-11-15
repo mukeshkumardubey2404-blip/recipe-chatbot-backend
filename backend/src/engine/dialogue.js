@@ -94,11 +94,15 @@ export async function handleTurn(conversation, userText, detectIntent, closingPr
         ? closingPrompt.trim() : DEFAULT_CLOSING_PROMPT;
     // keep only the AI's text before any "Step N/M" it wrote itself
     const ack = result.reply.split(/Step \d+\s*\/\s*\d+/i)[0].trim();
+    // the AI may claim another step number while the app stays on the current one
+    const fakeStep = !step && conversation.stage === 'cooking' && /Step \d+\s*\/\s*\d+/i.test(result.reply);
     const reply = stageBefore === 'cooking' && conversation.stage === 'closing'
         ? `Recipe complete! ${prompt}`
         : step
             ? `${ack} Step ${conversation.stepIndex + 1}/${conversation.steps.length}: ${step.instruction} ${step.question}`
-            : result.reply;
+            : fakeStep
+                ? `${ack} Step ${conversation.stepIndex + 1}/${conversation.steps.length}: ${conversation.currentStep().instruction}`.trim()
+                : result.reply;
 
     return {
         reply,
@@ -108,4 +112,4 @@ export async function handleTurn(conversation, userText, detectIntent, closingPr
         stage: conversation.stage,
         ...(recipe ? { recipe } : {}),
     };
-}
+}

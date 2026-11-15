@@ -28,6 +28,7 @@ const MessageList = ({ messages, isThinking }) => {
                         text={msg.text}
                         sender={msg.sender}
                         timestamp={msg.timestamp}
+                        recipe={msg.recipe}
                     />
                 </li>
             ))}

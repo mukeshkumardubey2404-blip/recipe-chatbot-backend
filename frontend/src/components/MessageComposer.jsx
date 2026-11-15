@@ -1,16 +1,24 @@
 // @ts-check
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /**
  * @typedef {object} MessageComposerProps
  * @property {(text: string) => boolean | void} onSend
  * @property {boolean} [disabled]
+ * @property {import('react').RefObject<HTMLInputElement | null>} [inputRef]
  */
 
 /** @param {MessageComposerProps} props */
-export default function MessageComposer({ onSend, disabled = false }) {
+export default function MessageComposer({ onSend, disabled = false, inputRef }) {
   const [draft, setDraft] = useState('');
+  const localRef = useRef(/** @type {HTMLInputElement | null} */ (null));
+  const ref = inputRef ?? localRef;
+
+  // a disabled input loses focus, so give it back once the bot has answered
+  useEffect(() => {
+    if (!disabled) ref.current?.focus();
+  }, [disabled, ref]);
 
   /** @param {import('react').FormEvent<HTMLFormElement>} event */
   function handleSubmit(event) {
@@ -31,6 +39,7 @@ export default function MessageComposer({ onSend, disabled = false }) {
         Message
       </label>
       <input
+        ref={ref}
         id="chat-message"
         name="message"
         type="text"
