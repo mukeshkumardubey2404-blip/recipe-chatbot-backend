@@ -70,3 +70,13 @@ test('too many messages in a short time get a rate_limited error', async () => {
     socket.terminate();
     await new Promise((resolve) => server.close(resolve));
 });
+
+test('a message bigger than 16 KB closes the socket', async () => {
+    const { server, url } = await start({});
+    const socket = new WebSocket(url);
+    const next = inbox(socket);
+    assert.equal((await next()).type, 'hello');
+    socket.send(JSON.stringify({ type: 'user_message', payload: { text: 'a'.repeat(20 * 1024) } }));
+    assert.equal(await closeCode(socket), 1009);
+    await new Promise((resolve) => server.close(resolve));
+});

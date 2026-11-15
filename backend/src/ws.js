@@ -30,9 +30,13 @@ export function attachWebSocket(httpServer, sessions, options = {}) {
     const closingPrompt = options.closingPrompt;
     const limits = { ...DEFAULT_LIMITS, ...(options.limits || {}) };
 
-    const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+    // a chat message is at most 500 characters, so 16 KB is plenty
+    const wss = new WebSocketServer({ server: httpServer, path: '/ws', maxPayload: 16 * 1024 });
 
     wss.on('connection', (socket, req) => {
+        // without this listener a broken or oversized frame would crash the whole server
+        socket.on('error', (err) => console.error('socket error:', err.message));
+
         // block browsers from other websites
         if (!isAllowedOrigin(req.headers.origin, req.headers.host)) {
             socket.close(1008, 'origin not allowed');
