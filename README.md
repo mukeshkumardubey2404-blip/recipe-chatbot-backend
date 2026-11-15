@@ -6,17 +6,17 @@ The intended recipe flow has three parts: collect preferences such as diet, alle
 
 ## Current progress
 
-As of 12 November 2026, the project has the following parts in place:
+As of 15 November 2026, the project has the following parts in place:
 
 | Area | Implemented so far |
 | --- | --- |
-| Frontend | React/Vite chat layout, controlled message input, connection status, sender labels, timestamps, auto-scroll, and error text. The input trims messages and has a 500-character limit. |
-| WebSocket client | Same-origin `ws://` or `wss://` URL generation, socket lifecycle handling, protocol message parsing, and chat session state. |
-| Backend | Express server with `/health` (status and uptime) and `/ws`, message validation, timestamped in-memory sessions, and a reset event. It serves the built React frontend from `frontend/dist` and shuts down gracefully on SIGTERM or SIGINT. Each WebSocket session uses the conversation engine. |
+| Frontend | React/Vite chat layout, controlled message input, connection status, sender labels, timestamps, auto-scroll, error and fallback notices, a recipe summary card, and a Reset button. The input trims messages, has a 500-character limit and keeps focus after each reply. |
+| WebSocket client | Same-origin `ws://` or `wss://` URL generation, socket lifecycle handling, protocol message parsing, and chat session state. A dropped connection reconnects with growing delays and keeps the visible chat. |
+| Backend | Express server with `/health` (status and uptime) and `/ws`, message validation, an origin check, rate and session limits, timestamped in-memory sessions, and a reset event. It serves the built React frontend from `frontend/dist` and shuts down gracefully on SIGTERM or SIGINT. Each WebSocket session uses the conversation engine. |
 | Conversation engine | Question and answer tracking, an injectable intent detector, dish choice, and cooking-step state are connected to the WebSocket conversation. The bot advances a cooking step only when the user is ready. |
-| AI and bot config | `backend/config/bot.config.json` holds the persona, greeting, 22 questions with their texts, 10 cooking steps, fallback settings and the model, so the bot can change without code changes. `backend/src/llm/` sends each turn to Google Gemini and reads back JSON with the intent, the answers found and the reply. The bot asks the open questions in order, saves "any" when the user doesn't mind, suggests one dish, offers another if the user is unsure or wants to change it, and shows the cooking steps one at a time. Unclear messages get a rephrase request, and the chat restarts after 3 failed turns in a row. |
+| AI and bot config | `backend/config/bot.config.json` holds the persona, greeting, 22 questions with their texts, 10 cooking steps, fallback settings and the model, so the bot can change without code changes. `backend/src/llm/` sends each turn to Google Gemini and reads back JSON with the intent, the answers found and the reply. The bot asks the open questions in order, saves "any" when the user doesn't mind, suggests one dish, offers another if the user is unsure or wants to change it, and shows the cooking steps one at a time. Unclear messages get a rephrase request, "I don't know" gets a helper question or suggestions, answer options respect the diet, and the chat restarts after 3 failed turns in a row. |
 | Chat export | An Export chat button in the header downloads the conversation as `chat-history.json`, with sender, text and timestamp for each message. |
-| Tests | Frontend session, socket, message UI, and export tests, plus backend protocol, session, engine, health, WebSocket, and production smoke tests. A scripted full recipe scenario covers preferences, dish choice, cooking, and closing; it does not verify a live AI provider. |
+| Tests | Frontend session, socket, reconnect, message UI, UI state, export and production build tests, end-to-end flow tests against the real server, plus backend protocol, session, engine, health, WebSocket, and production smoke tests. A scripted full recipe scenario covers preferences, dish choice, cooking, and closing; it does not verify a live AI provider. |
 
 The server loads the bot config when it starts. With `GEMINI_API_KEY` set in `backend/.env`, it answers through Gemini. Without a key it still starts, logs a warning and replies `The AI is not connected yet.`
 
@@ -43,7 +43,12 @@ npm.cmd --prefix frontend run dev
 
 Open the local URL shown by Vite, usually `http://localhost:5173/`. The backend runs on port 3000 by default, and `http://localhost:3000/health` returns `status` and an `uptime` value in seconds. During development, Vite proxies `/ws` to the backend on port 3000. If you change the backend port, update the proxy in `frontend/vite.config.js` too.
 
-To serve the built frontend from Express on the same port as `/ws`, run `npm.cmd --prefix frontend run build` before starting the backend, then open `http://localhost:3000/`.
+To run it the way Azure does, build once and start from the root, then open `http://localhost:3000/`:
+
+```powershell
+npm.cmd run build
+npm.cmd start
+```
 
 In Bash or other shells, use `npm` instead of `npm.cmd`. The root [`requirements.txt`](requirements.txt) is a list of Node/npm requirements; it is not a Python `pip` file.
 
@@ -52,20 +57,12 @@ In Bash or other shells, use `npm` instead of `npm.cmd`. The root [`requirements
 From the repository root:
 
 ```powershell
-npm.cmd --prefix backend test
-node --test frontend/test/chatSession.test.js frontend/test/socketClient.test.js frontend/test/messageUi.test.js frontend/test/chatExport.test.js
+npm.cmd test
 npm.cmd --prefix frontend run lint
-npm.cmd --prefix frontend run build
 ```
 
-The frontend currently uses Node's built-in test runner, so it does not have a separate `npm test` script.
+`npm.cmd test` runs the backend and frontend suites. The frontend flow tests start the real backend on a free port with a scripted AI, so they need no API key.
 
-## Work still to do
+## Deployment
 
-- Demonstrate a 21+ turn recipe conversation with the live provider and keep the configured questions useful to the cook. The automated long-session test uses scripted AI replies.
-- Add a reset button to the frontend. The backend reset event exists, but there is no reset button yet.
-- Finish the UI states, accessibility checks, and Azure deployment. The notice work on a separate branch still needs review and integration.
-- Make the AI more reliable (CHAT-12): restart after repeated turns without progress, check AI replies more strictly, and retry with a safe error message when the AI times out or hits a rate limit.
-- Update `docs/protocol.md` to match the server's current event payloads.
-
-There is no deployed URL yet. The local setup and test commands above are the current way to try the project.
+The app runs on Azure App Service (Linux, Node 22) as one process that serves the frontend and `/ws` from the same host. Settings, environment variables and the smoke test are in [`docs/deployment.md`](docs/deployment.md). The live URL is in [`url.txt`](url.txt).
