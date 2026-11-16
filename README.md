@@ -6,7 +6,7 @@ The intended recipe flow has three parts: collect preferences such as diet, alle
 
 ## Current progress
 
-As of 15 November 2026, the project has the following parts in place:
+As of 16 November 2026, the project has the following parts in place:
 
 | Area | Implemented so far |
 | --- | --- |
